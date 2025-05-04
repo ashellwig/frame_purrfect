@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3 uid="uid://b0r4rsjac7a2f"]
+
+[ext_resource type="Script" uid="uid://dkb62n55tm6po" path="res://world.gd" id="1_f3sb7"]
+[ext_resource type="PackedScene" uid="uid://c22g7ds4f5vcd" path="res://player.tscn" id="2_fj7yv"]
+
+[node name="World" type="Node2D"]
+script = ExtResource("1_f3sb7")
+
+[node name="StaticBody2D" type="StaticBody2D" parent="."]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="StaticBody2D"]
+polygon = PackedVector2Array(0, 0, 24, 0, 24, 104, 64, 104, 88, 112, 104, 112, 120, 104, 136, 104, 144, 88, 160, 88, 160, 128, 192, 128, 192, 88, 208, 88, 216, 80, 232, 80, 240, 88, 256, 88, 256, 112, 280, 112, 280, 0, 320, 0, 320, 192, 0, 192)
+
+[node name="Polygon2D" type="Polygon2D" parent="StaticBody2D/CollisionPolygon2D"]
+
+[node name="Player" parent="StaticBody2D" instance=ExtResource("2_fj7yv")]
+position = Vector2(40, 80)
