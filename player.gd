@@ -1,7 +1,7 @@
 extends CharacterBody2D
 
 
-@export var movement_data : PlayerMovementData
+@export var movement_data: PlayerMovementData
 
 
 @onready var animated_sprite_2d: AnimatedSprite2D = $AnimatedSprite2D

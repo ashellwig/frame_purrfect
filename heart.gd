@@ -6,4 +6,4 @@ func _on_body_entered(_body: Node2D) -> void:
 	var hearts: Array[Node] = get_tree().get_nodes_in_group("Hearts")
 
 	if hearts.size() == 1:
-		Events.level_completed.emit()
+		Events.level_completed.emit.call_deferred()
