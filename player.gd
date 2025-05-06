@@ -13,7 +13,7 @@ func _physics_process(delta: float) -> void:
 
 	_handle_jump()
 
-	var input_axis: float = Input.get_axis("ui_left", "ui_right")
+	var input_axis: float = Input.get_axis("move_left", "move_right")
 	_handle_acceleration(input_axis, delta)
 	_apply_friction(input_axis, delta)
 	_apply_air_resistance(input_axis, delta)
@@ -40,12 +40,12 @@ func _apply_gravity(delta: float) -> void:
 ## Handles the jumping mechanic for the player.
 func _handle_jump() -> void:
 	if is_on_floor() or coyote_jump_timer.time_left > 0.0:
-		if Input.is_action_just_pressed("ui_accept"):
+		if Input.is_action_just_pressed("jump"):
 			velocity.y = movement_data.jump_velocity
 
 	if not is_on_floor():
 		if (
-				Input.is_action_just_released("ui_accept")
+				Input.is_action_just_released("jump")
 				and velocity.y < movement_data.jump_velocity / 2
 		):
 			velocity.y = movement_data.jump_velocity / 2

@@ -25,10 +25,11 @@ func _ready() -> void:
 func show_level_completed() -> void:
 	level_completed.show()
 
+	get_tree().paused = true
+
 	if not next_level is PackedScene:
 		return
 
-	get_tree().paused = true
 	await LevelTransition.fade_to_black()
 	get_tree().paused = false
 	get_tree().change_scene_to_packed(next_level)
