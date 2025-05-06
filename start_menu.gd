@@ -15,6 +15,7 @@ func _on_start_game_button_pressed() -> void:
 	get_tree().change_scene_to_file("res://level_one.tscn")
 	LevelTransition.fade_from_black()
 
+
 ## Handle interaction with the start menu's "Quit" button and exits the game.
 func _on_quit_button_pressed() -> void:
 	get_tree().quit()
