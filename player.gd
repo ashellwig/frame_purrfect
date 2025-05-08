@@ -8,6 +8,7 @@ extends CharacterBody2D
 @onready var coyote_jump_timer: Timer = $CoyoteJumpTimer
 @onready var starting_position: Vector2 = global_position
 
+
 func _physics_process(delta: float) -> void:
 	_apply_gravity(delta)
 
