@@ -43,6 +43,7 @@ func _handle_jump() -> void:
 	if is_on_floor() or coyote_jump_timer.time_left > 0.0:
 		if Input.is_action_pressed("jump"):
 			velocity.y = movement_data.jump_velocity
+			coyote_jump_timer.stop()
 
 	if not is_on_floor():
 		if (
