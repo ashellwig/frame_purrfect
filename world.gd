@@ -26,6 +26,10 @@ func _ready() -> void:
 
 	#polygon_2d.polygon = collision_polygon_2d.polygon
 
+	if not next_level is PackedScene:
+		level_completed.next_level_button.text = "Complete"
+		next_level = load("res://completion_screen.tscn")
+
 	Events.level_completed.connect(show_level_completed)
 	get_tree().paused = true
 	start_in.visible = true
