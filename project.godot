@@ -41,6 +41,11 @@ project/assembly_name="Frame Perfect"
 version_control/plugin_name="GitPlugin"
 version_control/autoload_on_startup=true
 
+[gui]
+
+theme/custom="uid://d20vsqtstaylt"
+theme/custom_font="uid://bfa1xp2obni84"
+
 [input]
 
 ui_accept={
