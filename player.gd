@@ -19,8 +19,6 @@ func _physics_process(delta: float) -> void:
 	_apply_friction(input_axis, delta)
 	_apply_air_resistance(input_axis, delta)
 
-	_update_animation(input_axis)
-
 	var was_on_floor: bool = is_on_floor()
 	move_and_slide()
 	var just_left_ledge: bool = (
@@ -30,6 +28,8 @@ func _physics_process(delta: float) -> void:
 	)
 	if just_left_ledge:
 		coyote_jump_timer.start()
+
+	_update_animation(input_axis)
 
 
 ## Applies gravity to the player.
@@ -41,7 +41,7 @@ func _apply_gravity(delta: float) -> void:
 ## Handles the jumping mechanic for the player.
 func _handle_jump() -> void:
 	if is_on_floor() or coyote_jump_timer.time_left > 0.0:
-		if Input.is_action_just_pressed("jump"):
+		if Input.is_action_pressed("jump"):
 			velocity.y = movement_data.jump_velocity
 
 	if not is_on_floor():
