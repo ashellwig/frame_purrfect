@@ -1,0 +1,42 @@
+name: Change Request
+description: Request changes to the game's UI.
+title: "[Change]: "
+labels: ["GUI, assets"]
+assignees:
+  - ashellwig
+body:
+  - type: markdown
+  - type: input
+    id: contact
+    attributes:
+      label: Contact Details
+      description: How can we contact you in the case that we need more info?
+      placeholder: ex. me@email.com
+    validations:
+      required: false
+  - type: dropdown
+    id: affected
+    attributes:
+      label: What are you proposing a change to?
+      multiple: true
+      options:
+        - Start Screen
+        - Completion Screen
+        - Assets (Sprites, etc.)
+    validation:
+      required: true
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Code of Conduct
+      description: By submitting this issue, you agree to follow our [Code of Conduct](github.com/ashellwig/frame_perfect/blob/main/CODE_OF_CONDUCT.md). 
+      options:
+        - label: I agree to follow this project's Code of Conduct
+          required: true
+  - type: textarea
+    id: change-description
+    attributes:
+      label: What should we change?
+      description: Descripe the change you wish to make and provide your own assets if you have them available.
+    validations:
+      required: true
