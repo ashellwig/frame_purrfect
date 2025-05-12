@@ -46,7 +46,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	level_time = Time.get_ticks_msec() - start_level_msec
-	level_time_lable.text =  str(level_time / 1000)
+	level_time_lable.text =  (str(level_time / 1000) + "s")
 
 
 ## Reloads the current level.

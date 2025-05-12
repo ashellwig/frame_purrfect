@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3 uid="uid://da4utg16yjkdd"]
+
+[ext_resource type="Script" uid="uid://clnrvwe23kd3n" path="res://bone.gd" id="1_jhw1f"]
+[ext_resource type="Texture2D" uid="uid://b4xlet8jqya05" path="res://bone.png" id="1_y86vo"]
+
+[node name="Bone" type="Area2D" groups=["Bones"]]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_jhw1f")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+rotation = -0.785398
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("1_y86vo")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="."]
+scale = Vector2(0.75, 0.75)
+polygon = PackedVector2Array(-3, 0, 0, -3, 0, -4, 1, -5, 0, -6, 1, -7, 2, -6, 3, -7, 4, -6, 7, -3, 7, -2, 7, -1, 6, 0, 5, -1, 4, 0, 3, 0, 2, 1, -1, 4, 0, 4, 0, 5, 0, 6, -1, 7, -2, 6, -3, 7, -7, 3, -6, 2, -7, 1, -6, 0, -5, 1, -4, 0)
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]

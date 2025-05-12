@@ -1,0 +1,120 @@
+[gd_scene load_steps=15 format=3 uid="uid://i0lc8hayn6gr"]
+
+[ext_resource type="Script" uid="uid://crj2j2iop2tgi" path="res://player.gd" id="1_xeeco"]
+[ext_resource type="Resource" uid="uid://crxkv4smf1f8b" path="res://default_movement_data.tres" id="2_rbsuh"]
+[ext_resource type="Texture2D" uid="uid://oywb6r0v0o21" path="res://shiba_sprite_black_filled.png" id="3_xeeco"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xeeco"]
+atlas = ExtResource("3_xeeco")
+region = Rect2(0, 0, 1024, 1024)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rbsuh"]
+atlas = ExtResource("3_xeeco")
+region = Rect2(6144, 0, 1024, 1024)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nur4y"]
+atlas = ExtResource("3_xeeco")
+region = Rect2(1024, 0, 1024, 1024)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s65so"]
+atlas = ExtResource("3_xeeco")
+region = Rect2(2048, 0, 1024, 1024)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4a5gt"]
+atlas = ExtResource("3_xeeco")
+region = Rect2(3072, 0, 1024, 1024)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o3g4v"]
+atlas = ExtResource("3_xeeco")
+region = Rect2(4096, 0, 1024, 1024)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dgbap"]
+atlas = ExtResource("3_xeeco")
+region = Rect2(5120, 0, 1024, 1024)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p1cla"]
+atlas = ExtResource("3_xeeco")
+region = Rect2(0, 0, 1024, 1024)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_nvl01"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xeeco")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rbsuh")
+}],
+"loop": true,
+"name": &"jump",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nur4y")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s65so")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4a5gt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o3g4v")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dgbap")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p1cla")
+}],
+"loop": true,
+"name": &"run",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_onrkg"]
+size = Vector2(8, 15)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_i3pqv"]
+size = Vector2(8, 16)
+
+[node name="shiba" type="CharacterBody2D"]
+collision_layer = 2
+floor_constant_speed = true
+floor_snap_length = 3.0
+script = ExtResource("1_xeeco")
+movement_data = ExtResource("2_rbsuh")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -9)
+scale = Vector2(0.02, 0.02)
+sprite_frames = SubResource("SpriteFrames_nvl01")
+animation = &"run"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -7.5)
+shape = SubResource("RectangleShape2D_onrkg")
+
+[node name="CoyoteJumpTimer" type="Timer" parent="."]
+wait_time = 0.2
+one_shot = true
+
+[node name="Camera2D" type="Camera2D" parent="."]
+process_callback = 0
+position_smoothing_speed = 10.0
+
+[node name="HazardDetector" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HazardDetector"]
+position = Vector2(0, -8)
+shape = SubResource("RectangleShape2D_i3pqv")
+
+[connection signal="area_entered" from="HazardDetector" to="." method="_on_hazard_detector_area_entered"]
