@@ -72,6 +72,7 @@ func show_level_completed() -> void:
 	level_completed.retry_button.grab_focus()
 
 	get_tree().paused = true
+	LevelCompletionTimes.level_completion_times.append(float(level_time_lable.text))
 
 
 ## Reattempt the current level on selection of the "RetryButton".
