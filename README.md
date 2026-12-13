@@ -8,13 +8,29 @@ part of each platform is actually safe.
 
 ### Dependencies
 
-1. `godot`: v4.4.1.stable.mono.official
+1. `godot`: v4.8.stable.mono.official
 
 ### Build
 
 Simply load the project in Godot and build the game. While there are plans to
 move away from GDScript to C#, at the current time the game is fully written
 in GDScript so no additional dependencies should be needed.
+
+### Authoring Levels
+
+Levels one and two were drawn by hand in the editor. Levels three onward are
+generated from ASCII maps in [`tools/build_levels.py`](tools/build_levels.py),
+which is quicker to iterate on than clicking tiles, and which checks each map
+against the player's measured jump arc before writing the scene:
+
+```bash
+python3 -I tools/build_levels.py
+```
+
+Edit the maps at the top of that file and re-run it to regenerate
+`level_three.tscn` through `level_five.tscn`. Autotiling, spike placement and
+the `next_level` chain are all derived from the map, so the generated scenes
+should not be edited by hand — changes there will be overwritten.
 
 ## Contributing
 

@@ -3,8 +3,10 @@
 [ext_resource type="PackedScene" uid="uid://b0r4rsjac7a2f" path="res://world.tscn" id="1_7v2bu"]
 [ext_resource type="PackedScene" uid="uid://ntc43s3ehaxb" path="res://spikes.tscn" id="2_72vtx"]
 [ext_resource type="PackedScene" uid="uid://c11npkjshk0le" path="res://heart.tscn" id="3_lfs58"]
+[ext_resource type="PackedScene" path="res://level_three.tscn" id="4_lvl3"]
 
 [node name="LevelTwo" unique_id=83596997 instance=ExtResource("1_7v2bu")]
+next_level = ExtResource("4_lvl3")
 
 [node name="shiba" parent="." index="0"]
 position = Vector2(8, 96)
