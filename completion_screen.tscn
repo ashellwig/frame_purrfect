@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://d0h62i8liguvr"]
+[gd_scene format=3 uid="uid://d0h62i8liguvr"]
 
 [ext_resource type="Script" uid="uid://ckgs0icp480ea" path="res://completion_screen.gd" id="1_exnhb"]
 
-[node name="CompletionScreen" type="CenterContainer"]
+[node name="CompletionScreen" type="CenterContainer" unique_id=1780807866]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -10,15 +10,15 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_exnhb")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=766343002]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBoxContainer"]
+[node name="Label" type="Label" parent="VBoxContainer" unique_id=2054678181]
 layout_mode = 2
 text = "Completed"
 horizontal_alignment = 1
 
-[node name="MenuButton" type="Button" parent="VBoxContainer"]
+[node name="MenuButton" type="Button" parent="VBoxContainer" unique_id=2047577125]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Return to Main Menu"

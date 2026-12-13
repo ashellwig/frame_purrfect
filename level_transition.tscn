@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3 uid="uid://b8robdkrl6vp1"]
+[gd_scene format=3 uid="uid://b8robdkrl6vp1"]
 
 [ext_resource type="Script" uid="uid://dl3bgdvc7h328" path="res://level_transition.gd" id="1_jywac"]
 
@@ -56,17 +56,15 @@ _data = {
 &"fade_to_black": SubResource("Animation_tjx4n")
 }
 
-[node name="LevelTransition" type="CanvasLayer"]
+[node name="LevelTransition" type="CanvasLayer" unique_id=499176857]
 process_mode = 3
 layer = 10
 script = ExtResource("1_jywac")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
-libraries = {
-&"": SubResource("AnimationLibrary_oukt6")
-}
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1100318350]
+libraries/ = SubResource("AnimationLibrary_oukt6")
 
-[node name="ColorRect" type="ColorRect" parent="."]
+[node name="ColorRect" type="ColorRect" parent="." unique_id=568850395]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

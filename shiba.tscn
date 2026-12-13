@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3 uid="uid://i0lc8hayn6gr"]
+[gd_scene format=3 uid="uid://i0lc8hayn6gr"]
 
 [ext_resource type="Script" uid="uid://crj2j2iop2tgi" path="res://player.gd" id="1_xeeco"]
 [ext_resource type="Resource" uid="uid://crxkv4smf1f8b" path="res://default_movement_data.tres" id="2_rbsuh"]
@@ -42,7 +42,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_xeeco")
 }],
-"loop": true,
+"loop": 1,
 "name": &"idle",
 "speed": 5.0
 }, {
@@ -50,7 +50,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_rbsuh")
 }],
-"loop": true,
+"loop": 1,
 "name": &"jump",
 "speed": 5.0
 }, {
@@ -73,7 +73,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_p1cla")
 }],
-"loop": true,
+"loop": 1,
 "name": &"run",
 "speed": 5.0
 }]
@@ -84,36 +84,36 @@ size = Vector2(8, 15)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i3pqv"]
 size = Vector2(8, 16)
 
-[node name="shiba" type="CharacterBody2D"]
+[node name="shiba" type="CharacterBody2D" unique_id=2128466795]
 collision_layer = 2
 floor_constant_speed = true
 floor_snap_length = 3.0
 script = ExtResource("1_xeeco")
 movement_data = ExtResource("2_rbsuh")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1763592967]
 position = Vector2(0, -9)
 scale = Vector2(0.02, 0.02)
 sprite_frames = SubResource("SpriteFrames_nvl01")
 animation = &"run"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1125386205]
 position = Vector2(0, -7.5)
 shape = SubResource("RectangleShape2D_onrkg")
 
-[node name="CoyoteJumpTimer" type="Timer" parent="."]
+[node name="CoyoteJumpTimer" type="Timer" parent="." unique_id=306765014]
 wait_time = 0.2
 one_shot = true
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=488747781]
 process_callback = 0
 position_smoothing_speed = 10.0
 
-[node name="HazardDetector" type="Area2D" parent="."]
+[node name="HazardDetector" type="Area2D" parent="." unique_id=1046767579]
 collision_layer = 0
 collision_mask = 4
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="HazardDetector"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HazardDetector" unique_id=969713305]
 position = Vector2(0, -8)
 shape = SubResource("RectangleShape2D_i3pqv")
 

@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://mjt4vvqst1tw"]
+[gd_scene format=3 uid="uid://mjt4vvqst1tw"]
 
 [ext_resource type="Script" uid="uid://b4v2q3ru6fp7s" path="res://start_menu.gd" id="1_jwbto"]
 
-[node name="StartMenu" type="CenterContainer"]
+[node name="StartMenu" type="CenterContainer" unique_id=629596754]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -10,15 +10,15 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_jwbto")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=2081742286]
 layout_mode = 2
 
-[node name="StartGameButton" type="Button" parent="VBoxContainer"]
+[node name="StartGameButton" type="Button" parent="VBoxContainer" unique_id=1387085698]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Start Game"
 
-[node name="QuitButton" type="Button" parent="VBoxContainer"]
+[node name="QuitButton" type="Button" parent="VBoxContainer" unique_id=509061781]
 layout_mode = 2
 text = "Quit"
 

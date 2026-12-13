@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://csjha4u7af6ul"]
+[gd_scene format=3 uid="uid://csjha4u7af6ul"]
 
 [ext_resource type="Texture2D" uid="uid://c1spbuhwegt3x" path="res://tileset.png" id="1_50ii8"]
 [ext_resource type="Texture2D" uid="uid://chwf3wxrn620t" path="res://slopes.png" id="2_jwg3y"]
@@ -431,5 +431,5 @@ sources/0 = SubResource("TileSetAtlasSource_jwg3y")
 sources/1 = SubResource("TileSetAtlasSource_54iag")
 sources/2 = SubResource("TileSetAtlasSource_sks4t")
 
-[node name="LevelTileMap" type="TileMapLayer"]
+[node name="LevelTileMap" type="TileMapLayer" unique_id=1950458800]
 tile_set = SubResource("TileSet_54iag")

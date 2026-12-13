@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3 uid="uid://c22g7ds4f5vcd"]
+[gd_scene format=3 uid="uid://c22g7ds4f5vcd"]
 
 [ext_resource type="Script" uid="uid://crj2j2iop2tgi" path="res://player.gd" id="1_onrkg"]
 [ext_resource type="Resource" uid="uid://crxkv4smf1f8b" path="res://default_movement_data.tres" id="2_i3pqv"]
@@ -44,7 +44,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_rbsuh")
 }],
-"loop": true,
+"loop": 1,
 "name": &"idle",
 "speed": 5.0
 }, {
@@ -52,7 +52,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_nur4y")
 }],
-"loop": true,
+"loop": 1,
 "name": &"jump",
 "speed": 5.0
 }, {
@@ -75,7 +75,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_g0n6w")
 }],
-"loop": true,
+"loop": 1,
 "name": &"run",
 "speed": 5.0
 }]
@@ -86,35 +86,35 @@ size = Vector2(8, 15)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i3pqv"]
 size = Vector2(8, 16)
 
-[node name="Player" type="CharacterBody2D"]
+[node name="Player" type="CharacterBody2D" unique_id=1702011220]
 collision_layer = 2
 floor_constant_speed = true
 floor_snap_length = 3.0
 script = ExtResource("1_onrkg")
 movement_data = ExtResource("2_i3pqv")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1800598444]
 position = Vector2(0, -10)
 sprite_frames = SubResource("SpriteFrames_nvl01")
 animation = &"run"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1205770185]
 position = Vector2(0, -7.5)
 shape = SubResource("RectangleShape2D_onrkg")
 
-[node name="CoyoteJumpTimer" type="Timer" parent="."]
+[node name="CoyoteJumpTimer" type="Timer" parent="." unique_id=549986578]
 wait_time = 0.2
 one_shot = true
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=2100982700]
 process_callback = 0
 position_smoothing_speed = 10.0
 
-[node name="HazardDetector" type="Area2D" parent="."]
+[node name="HazardDetector" type="Area2D" parent="." unique_id=1979151326]
 collision_layer = 0
 collision_mask = 4
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="HazardDetector"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HazardDetector" unique_id=235463766]
 position = Vector2(0, -8)
 shape = SubResource("RectangleShape2D_i3pqv")
 

@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=2 format=3 uid="uid://bcibt73qths3g"]
+[gd_resource type="Theme" format=3 uid="uid://bcibt73qths3g"]
 
 [sub_resource type="GDScript" id="GDScript_hhmc0"]
 script/source = "@tool
@@ -844,7 +844,6 @@ func _set_border(sb: StyleBoxFlat, color: Color, width: float = 1, blend: bool =
 	sb.border_blend = blend
 	sb.set_border_width_all(int(ceilf(width * scale)))
 "
-
 
 [resource]
 script = SubResource("GDScript_hhmc0")
