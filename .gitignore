@@ -21,3 +21,9 @@ mono_crash.*.json
 # Python bytecode from the tools/ scripts
 __pycache__/
 *.pyc
+
+# Godot Apple Plugins: ~380 MB of Swift frameworks, xcframeworks and debug
+# symbols. Git stores these badly and every re-download would add another full
+# copy to history for good. Re-install from the Asset Store when needed --
+# unzip so the folders land in addons/, NOT in a nested dist/addons/.
+/addons/GodotApplePlugins*/
