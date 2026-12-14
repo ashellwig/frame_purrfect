@@ -8,38 +8,35 @@
 [node name="LevelTwo" unique_id=83596997 instance=ExtResource("1_7v2bu")]
 next_level = ExtResource("4_lvl3")
 
-[node name="shiba" parent="." index="0"]
+[node name="Cat" parent="." index="0"]
 position = Vector2(8, 96)
 
-[node name="Player" parent="." index="1"]
-position = Vector2(8, 96)
-
-[node name="Spikes" parent="." index="3" unique_id=2130456873 instance=ExtResource("2_72vtx")]
+[node name="Spikes" parent="." index="2" unique_id=2130456873 instance=ExtResource("2_72vtx")]
 position = Vector2(152, 136)
 
-[node name="Spikes2" parent="." index="4" unique_id=857437837 instance=ExtResource("2_72vtx")]
+[node name="Spikes2" parent="." index="3" unique_id=857437837 instance=ExtResource("2_72vtx")]
 position = Vector2(168, 136)
 
-[node name="Spikes3" parent="." index="5" unique_id=1037347966 instance=ExtResource("2_72vtx")]
+[node name="Spikes3" parent="." index="4" unique_id=1037347966 instance=ExtResource("2_72vtx")]
 position = Vector2(200, 136)
 
-[node name="Spikes4" parent="." index="6" unique_id=1464031056 instance=ExtResource("2_72vtx")]
+[node name="Spikes4" parent="." index="5" unique_id=1464031056 instance=ExtResource("2_72vtx")]
 position = Vector2(296, 136)
 
-[node name="Spikes5" parent="." index="7" unique_id=1577602540 instance=ExtResource("2_72vtx")]
+[node name="Spikes5" parent="." index="6" unique_id=1577602540 instance=ExtResource("2_72vtx")]
 position = Vector2(312, 136)
 
-[node name="Heart" parent="." index="8" unique_id=1101528374 instance=ExtResource("3_lfs58")]
+[node name="Heart" parent="." index="7" unique_id=1101528374 instance=ExtResource("3_lfs58")]
 position = Vector2(184, 124)
 
-[node name="Heart2" parent="." index="9" unique_id=1026540683 instance=ExtResource("3_lfs58")]
+[node name="Heart2" parent="." index="8" unique_id=1026540683 instance=ExtResource("3_lfs58")]
 position = Vector2(303, 85)
 
-[node name="Heart3" parent="." index="10" unique_id=1122834409 instance=ExtResource("3_lfs58")]
+[node name="Heart3" parent="." index="9" unique_id=1122834409 instance=ExtResource("3_lfs58")]
 position = Vector2(363, 92)
 
-[node name="Spikes6" parent="." index="11" unique_id=1826382632 instance=ExtResource("2_72vtx")]
+[node name="Spikes6" parent="." index="10" unique_id=1826382632 instance=ExtResource("2_72vtx")]
 position = Vector2(232, 104)
 
-[node name="LevelTileMap" parent="." index="12"]
+[node name="LevelTileMap" parent="." index="11"]
 tile_map_data = PackedByteArray("AAD//wAAAAADAAAAAAD//wEAAAADAAEAAAD//wIAAAADAAEAAAD//wMAAAAEAAQAAAD//wQAAAADAAEAAAD//wUAAAADAAEAAAD//wYAAAAEAAIAAAAAAAYAAAABAAAAAAABAAYAAAABAAAAAAACAAYAAAABAAAAAAADAAYAAAABAAAAAAAEAAYAAAABAAAAAAAFAAYAAAABAAAAAAAGAAYAAAABAAAAAAAHAAYAAAABAAAAAAAIAAYAAAAHAAIAAAAIAAcAAAACAAEAAAAIAAgAAAACAAEAAAAHAAgAAAABAAEAAAAGAAgAAAABAAEAAAAFAAgAAAABAAEAAAAEAAgAAAABAAEAAAADAAgAAAABAAEAAAACAAgAAAABAAEAAAABAAgAAAABAAEAAAAAAAgAAAABAAEAAAD//wgAAAAAAAEAAAD//wcAAAAAAAEAAAAAAAcAAAABAAEAAAABAAcAAAABAAEAAAACAAcAAAABAAEAAAADAAcAAAABAAEAAAAEAAcAAAABAAEAAAAFAAcAAAABAAEAAAAGAAcAAAABAAEAAAAHAAcAAAABAAEAAAAIAAkAAAAFAAMAAAAHAAkAAAABAAIAAAAGAAkAAAABAAIAAAAFAAkAAAABAAIAAAAEAAkAAAABAAIAAAADAAkAAAABAAIAAAACAAkAAAABAAIAAAABAAkAAAABAAIAAAAAAAkAAAABAAIAAAD//wkAAAAAAAIAAAAJAAkAAAABAAMAAAAKAAkAAAABAAMAAAALAAkAAAAIAAQAAAAMAAkAAAABAAMAAAALAAgAAAADAAAAAAANAAkAAAAGAAMAAAANAAgAAAAAAAEAAAANAAcAAAAEAAIAAAAOAAcAAAABAAAAAAAOAAgAAAABAAEAAAAOAAkAAAABAAIAAAAPAAkAAAABAAIAAAAPAAgAAAABAAEAAAAPAAcAAAAGAAIAAAAPAAYAAAAAAAAAAAAQAAYAAAABAAAAAAARAAYAAAACAAAAAAARAAcAAAACAAEAAAARAAgAAAACAAEAAAARAAkAAAAFAAMAAAAQAAkAAAABAAIAAAAQAAgAAAABAAEAAAAQAAcAAAABAAEAAAASAAkAAAABAAMAAAATAAkAAAABAAMAAAAUAAkAAAAGAAMAAAAUAAgAAAAAAAEAAAAUAAcAAAAAAAEAAAAUAAYAAAAAAAAAAAAVAAYAAAABAAAAAAAWAAYAAAACAAAAAAAWAAcAAAACAAEAAAAWAAgAAAACAAEAAAAWAAkAAAACAAIAAAAVAAkAAAABAAIAAAAVAAgAAAABAAEAAAAVAAcAAAABAAEAAAAAAAMAAAABAAMAAAABAAMAAAABAAMAAAACAAMAAAACAAMAAAAIAAUAAAADAAEAAAAIAAQAAAAEAAAAAAAJAAQAAAACAAMAAAANAAYAAAADAAAAAAA=")

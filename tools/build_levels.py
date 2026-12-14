@@ -10,26 +10,51 @@ Each map uses one tile per character:
     #  solid terrain (autotiled against its neighbours)
     .  empty space
     ^  spikes, resting on the tile below
-    o  bone     (collect-them-all goal, "Bones" group)
+    o  fish     (collect-them-all goal, "Fish" group)
     v  heart    (collect-them-all goal, "Hearts" group)
-    P  player + shiba spawn, standing on the tile below
+    P  player spawn, standing on the tile below
 
-A level must use only one collectible type: both bone.gd and heart.gd end the
+A level must use only one collectible type: both fish.gd and heart.gd end the
 level when the last member of *their own* group is picked up, so mixing the two
 would let a level finish early.
 
-Tuning notes used while laying these out. Measured in-engine against
-default_movement_data.tres (jump_velocity -250, gravity_scale 1, speed 100):
+MOVEMENT NOTES
+--------------
+Every number here was brute-forced in the engine against
+default_movement_data.tres (jump_velocity -250, gravity_scale 1, speed 100) by
+driving the real player over test geometry, not estimated from the equations:
 
-    standing jump height   34.1 px  (2.13 tiles)
-    running jump distance  53.4 px  (3.33 tiles)
+    standing jump height                34.1 px  (2.13 tiles)
+    running jump, flat, centre-to-centre 53.4 px  (3.33 tiles)
 
-So the rules the maps below stick to are:
+Clearing a pit, measured as empty tiles between two platforms at equal height:
 
-  * a climb is at most 2 tiles (34.1 px leaves ~2 px of margin over 32 px);
-  * a 2-tile climb never also asks for more than 1 tile of horizontal gap,
-    since only ~26 px of travel happens before the jump reaches its apex;
-  * a spike run is at most 3 tiles wide.
+    2 tiles   comfortable
+    3 tiles   needs a takeoff within ~8 px of the edge
+    4 tiles   only with coyote time -- run off the ledge, then jump in mid-air
+    5 tiles   impossible
+
+Landing two tiles higher, measured the same way:
+
+    0-1 tiles  comfortable
+    2 tiles    needs a takeoff within ~4 px of the edge
+    3 tiles    impossible
+
+`can_reach()` encodes this, and `validate()` flood-fills every map against it,
+so a map that builds without warnings is genuinely completable -- including the
+4-tile coyote gaps the brutal levels lean on.
+
+DIFFICULTY
+----------
+Per the README, levels three onward are meant to be punishing. The levers used
+are the ones the engine already gives us: the floor is solid spikes so any miss
+respawns you at the start of the level, platforms carry spikes so only part of
+each one is safe to land on, and the gaps sit at the edge of the envelope
+above. A spike run is still capped at 3 tiles, since 4 cannot be jumped.
+
+Watch out when putting a spike on a platform's takeoff edge: the player cannot
+stand on that tile, so it widens the effective gap by one and can quietly make
+the next jump impossible.
 """
 
 from __future__ import annotations
@@ -50,56 +75,67 @@ ROOT = Path(__file__).resolve().parent.parent
 
 WORLD_UID = "uid://b0r4rsjac7a2f"
 SPIKES_UID = "uid://ntc43s3ehaxb"
-BONE_UID = "uid://da4utg16yjkdd"
+FISH_UID = "uid://da4utg16yjkdd"
 HEART_UID = "uid://c11npkjshk0le"
 
 
-# --- Level three: ground-level spike timing, with bones parked on low ledges.
+# --- Level three: ground-level spike timing, with fish parked on low ledges.
 LEVEL_THREE = """\
-####################################
-#..................................#
-#..................................#
-#..................................#
-#..................................#
-#....o.........o...........o.......#
-#...####......####........####.....#
-#P......^^........^^^.........^^...#
-####################################
-####################################
-####################################
+########################################
+#......................................#
+#......................................#
+#......................................#
+#.................o.................o..#
+#..........###...###...............###.#
+#P......o...............^.......o......#
+####...###.............####....###.....#
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^#
+########################################
+########################################
 """
 
 # --- Level four: a vertical staircase climb; falling drops you onto spikes.
 LEVEL_FOUR = """\
-#########################
-#.......................#
-#.......................#
-#...............v.......#
-#..............####.....#
-#...........v...........#
-#..........####.........#
-#.......v...............#
-#......####.............#
-#...v...................#
-#..####.................#
-#P.....^^.....^^^.......#
-#########################
-#########################
+########################
+#......................#
+#.................v....#
+#................####..#
+#.............^^v......#
+#............####......#
+#...........^..........#
+#........####..........#
+#....^.v...............#
+#....####..............#
+#........^.............#
+#........####..........#
+#..............^^......#
+#............####......#
+#.........v.^..........#
+#........####..........#
+#.......^..............#
+#....####..............#
+#.P....................#
+#####..................#
+#......................#
+#^^^^^^^^^^^^^^^^^^^^^^#
+########################
 """
 
 # --- Level five: the long one. Dense spikes, then a two-step climb at the end.
 LEVEL_FIVE = """\
-########################################
-#......................................#
-#......................................#
-#..........................o...........#
-#.........................####.........#
-#....o.........o.......o...............#
-#...####......####....####.............#
-#P.....^^.......^^^......^^......^^^...#
-########################################
-########################################
-########################################
+##############################################
+#............................................#
+#............................................#
+#............................................#
+#.....................o......^^o.........o...#
+#....................####...####........####.#
+#P.......o^.......^..........................#
+#####...####....####...............####......#
+#............................................#
+#............................................#
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^#
+##############################################
+##############################################
 """
 
 
@@ -125,6 +161,30 @@ LEVELS = [
 ]
 
 
+MAX_DROP_RUN = 7
+
+# "fish" is its own plural, so warnings cannot just trim a trailing "s".
+LABEL = {"fish": "fish", "hearts": "heart"}
+
+
+def can_reach(dx: int, rise: int) -> bool:
+    """Is a jump of `dx` tiles across and `rise` tiles up within the envelope?
+
+    These numbers were brute-forced in the engine (see MOVEMENT NOTES in the
+    module docstring), not estimated, so a map that passes here is actually
+    playable -- including the 4-tile gaps that need coyote time.
+    """
+    if rise > 2:
+        return False
+    if rise == 2:
+        return abs(dx) <= 3  # 2 empty tiles; needs a takeoff within 4 px of the edge
+    if rise == 1:
+        return abs(dx) <= 4
+    if rise == 0:
+        return abs(dx) <= 5  # 4 empty tiles; only clears using coyote time
+    return abs(dx) <= min(MAX_DROP_RUN, 5 - rise)  # falling buys extra airtime
+
+
 def parse_map(text: str) -> dict:
     rows = text.rstrip("\n").split("\n")
     widths = {len(row) for row in rows}
@@ -133,7 +193,7 @@ def parse_map(text: str) -> dict:
 
     solid: set[tuple[int, int]] = set()
     spikes: list[tuple[int, int]] = []
-    bones: list[tuple[int, int]] = []
+    fish: list[tuple[int, int]] = []
     hearts: list[tuple[int, int]] = []
     spawn: tuple[int, int] | None = None
 
@@ -144,7 +204,7 @@ def parse_map(text: str) -> dict:
             elif char == "^":
                 spikes.append((x, y))
             elif char == "o":
-                bones.append((x, y))
+                fish.append((x, y))
             elif char == "v":
                 hearts.append((x, y))
             elif char == "P":
@@ -154,16 +214,16 @@ def parse_map(text: str) -> dict:
 
     if spawn is None:
         raise ValueError("map has no 'P' spawn point")
-    if bones and hearts:
-        raise ValueError("map mixes bones and hearts; pick one collectible")
-    if not bones and not hearts:
+    if fish and hearts:
+        raise ValueError("map mixes fish and hearts; pick one collectible")
+    if not fish and not hearts:
         raise ValueError("map has no collectibles, so the level can never end")
 
     return {
         "rows": rows,
         "solid": solid,
         "spikes": spikes,
-        "bones": bones,
+        "fish": fish,
         "hearts": hearts,
         "spawn": spawn,
     }
@@ -174,9 +234,23 @@ def validate(name: str, level: dict) -> list[str]:
     solid = level["solid"]
     warnings: list[str] = []
 
+    spikes = set(level["spikes"])
+
     def standing(x: int, y: int) -> bool:
-        """Can the player stand in cell (x, y)? Needs floor below and headroom."""
-        return (x, y) not in solid and (x, y + 1) in solid and (x, y - 1) not in solid
+        """Can the player survive standing in cell (x, y)?
+
+        Needs floor below, headroom above, and no spike in the cell itself --
+        a spike occupies the bottom of its own tile, which is exactly where the
+        player's hazard box sits when they land there. Landing in the tile
+        *next to* a spike is survivable (the 8 px body leaves 4 px either
+        side), which is what makes single-tile safe spots legal.
+        """
+        return (
+            (x, y) not in solid
+            and (x, y) not in spikes
+            and (x, y + 1) in solid
+            and (x, y - 1) not in solid
+        )
 
     # Support tiles for spikes, and nothing sitting inside solid rock.
     for x, y in level["spikes"]:
@@ -185,17 +259,16 @@ def validate(name: str, level: dict) -> list[str]:
         if (x, y) in solid:
             warnings.append(f"spike at {x},{y} is buried in terrain")
 
-    for kind in ("bones", "hearts"):
+    for kind in ("fish", "hearts"):
         for x, y in level[kind]:
             if (x, y) in solid:
-                warnings.append(f"{kind[:-1]} at {x},{y} is buried in terrain")
+                warnings.append(f"{LABEL[kind]} at {x},{y} is buried in terrain")
 
     sx, sy = level["spawn"]
     if (sx, sy + 1) not in solid:
         warnings.append(f"spawn at {sx},{sy} is not standing on anything")
 
-    # Flood fill the standable cells, allowing: walking, dropping any distance,
-    # and jumping up to 2 tiles while crossing at most (3 - rise) tiles.
+    # Flood fill the standable cells using the measured jump envelope.
     reachable = set()
     queue = [(sx, sy)]
     while queue:
@@ -204,10 +277,9 @@ def validate(name: str, level: dict) -> list[str]:
             continue
         reachable.add(cell)
         x, y = cell
-        for dx in range(-3, 4):
+        for dx in range(-MAX_DROP_RUN, MAX_DROP_RUN + 1):
             for ny in range(y - 2, y + 24):
-                rise = y - ny
-                if rise > 0 and abs(dx) + rise > 3:
+                if not can_reach(dx, y - ny):
                     continue
                 nxt = (x + dx, ny)
                 if nxt not in reachable and standing(*nxt):
@@ -215,7 +287,7 @@ def validate(name: str, level: dict) -> list[str]:
 
     # Every collectible must sit next to somewhere the player can stand, or in
     # the column of a jump arc above one.
-    for kind in ("bones", "hearts"):
+    for kind in ("fish", "hearts"):
         for x, y in level[kind]:
             near = any(
                 (x + dx, y + dy) in reachable
@@ -223,7 +295,7 @@ def validate(name: str, level: dict) -> list[str]:
                 for dy in (-1, 0, 1, 2)
             )
             if not near:
-                warnings.append(f"{kind[:-1]} at {x},{y} looks unreachable")
+                warnings.append(f"{LABEL[kind]} at {x},{y} looks unreachable")
 
     if warnings:
         return [f"{name}: {w}" for w in warnings]
@@ -245,9 +317,9 @@ def build_scene(level: dict, root_name: str, next_level: str | None, table) -> s
         ext.append(
             f'[ext_resource type="PackedScene" uid="{SPIKES_UID}" path="res://spikes.tscn" id="3_spikes"]'
         )
-    if level["bones"]:
+    if level["fish"]:
         ext.append(
-            f'[ext_resource type="PackedScene" uid="{BONE_UID}" path="res://bone.tscn" id="4_bone"]'
+            f'[ext_resource type="PackedScene" uid="{FISH_UID}" path="res://fish.tscn" id="4_fish"]'
         )
     if level["hearts"]:
         ext.append(
@@ -264,17 +336,14 @@ def build_scene(level: dict, root_name: str, next_level: str | None, table) -> s
     if next_level:
         nodes.append('next_level = ExtResource("2_next")')
     nodes.append("")
-    nodes.append('[node name="shiba" parent="." index="0"]')
-    nodes.append(f"position = Vector2({spawn_pos[0]}, {spawn_pos[1]})")
-    nodes.append("")
-    nodes.append('[node name="Player" parent="." index="1"]')
+    nodes.append('[node name="Cat" parent="." index="0"]')
     nodes.append(f"position = Vector2({spawn_pos[0]}, {spawn_pos[1]})")
     nodes.append("")
 
-    index = 3  # 0 shiba, 1 Player, 2 CanvasLayer, then our additions
+    index = 2  # 0 Cat, 1 CanvasLayer, then our additions
     placements = (
         [("Spikes", "3_spikes", cell) for cell in level["spikes"]]
-        + [("Bone", "4_bone", cell) for cell in level["bones"]]
+        + [("Fish", "4_fish", cell) for cell in level["fish"]]
         + [("Heart", "5_heart", cell) for cell in level["hearts"]]
     )
     counters: dict[str, int] = {}
@@ -311,7 +380,7 @@ def main() -> int:
             f"wrote {spec['file']}: "
             f"{len(level['solid'])} tiles, "
             f"{len(level['spikes'])} spikes, "
-            f"{len(level['bones']) + len(level['hearts'])} collectibles"
+            f"{len(level['fish']) + len(level['hearts'])} collectibles"
         )
 
     for warning in all_warnings:

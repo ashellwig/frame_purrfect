@@ -80,12 +80,15 @@ func _handle_acceleration(input_axis: float, delta: float) -> void:
 func _update_animation(input_axis: float) -> void:
 	if input_axis != 0:
 		animated_sprite_2d.flip_h = (input_axis < 0)
+
+	if not is_on_floor():
+		# Separate rising and falling frames so the player can read which way
+		# they are travelling without waiting to see the arc.
+		animated_sprite_2d.play("jump" if velocity.y < 0.0 else "fall")
+	elif input_axis != 0:
 		animated_sprite_2d.play("run")
 	else:
 		animated_sprite_2d.play("idle")
-
-	if not is_on_floor():
-		animated_sprite_2d.play("jump")
 
 
 ## Detects a player's collision with hazards.

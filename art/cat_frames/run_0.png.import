@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oywb6r0v0o21"
-path="res://.godot/imported/shiba_sprite_black_filled.png-c6de007d2dec96eff312964c9ba0e3a3.ctex"
+uid="uid://0cii3viemuoq"
+path="res://.godot/imported/run_0.png-33fe0ae5f170b499c1c4d74bf43e14c6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://shiba_sprite_black_filled.png"
-dest_files=["res://.godot/imported/shiba_sprite_black_filled.png-c6de007d2dec96eff312964c9ba0e3a3.ctex"]
+source_file="res://art/cat_frames/run_0.png"
+dest_files=["res://.godot/imported/run_0.png-33fe0ae5f170b499c1c4d74bf43e14c6.ctex"]
 
 [params]
 

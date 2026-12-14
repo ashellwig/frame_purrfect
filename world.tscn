@@ -1,8 +1,7 @@
 [gd_scene format=3 uid="uid://b0r4rsjac7a2f"]
 
 [ext_resource type="Script" uid="uid://dkb62n55tm6po" path="res://world.gd" id="1_f3sb7"]
-[ext_resource type="PackedScene" uid="uid://i0lc8hayn6gr" path="res://shiba.tscn" id="2_036b0"]
-[ext_resource type="PackedScene" uid="uid://c22g7ds4f5vcd" path="res://player.tscn" id="2_fj7yv"]
+[ext_resource type="PackedScene" uid="uid://i0lc8hayn6gr" path="res://cat.tscn" id="2_036b0"]
 [ext_resource type="PackedScene" uid="uid://ceubtmkas0vwp" path="res://level_completed.tscn" id="5_036b0"]
 [ext_resource type="PackedScene" uid="uid://csjha4u7af6ul" path="res://level_tile_map.tscn" id="6_dwbse"]
 
@@ -46,10 +45,7 @@ _data = {
 [node name="World" type="Node2D" unique_id=1836729632]
 script = ExtResource("1_f3sb7")
 
-[node name="shiba" parent="." unique_id=1562062796 instance=ExtResource("2_036b0")]
-
-[node name="Player" parent="." unique_id=2032811092 instance=ExtResource("2_fj7yv")]
-visible = false
+[node name="Cat" parent="." unique_id=1562062796 instance=ExtResource("2_036b0")]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1271643670]
 

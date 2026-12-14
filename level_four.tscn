@@ -8,38 +8,113 @@
 [node name="LevelFour" instance=ExtResource("1_world")]
 next_level = ExtResource("2_next")
 
-[node name="shiba" parent="." index="0"]
-position = Vector2(24, 192)
+[node name="Cat" parent="." index="0"]
+position = Vector2(40, 304)
 
-[node name="Player" parent="." index="1"]
-position = Vector2(24, 192)
+[node name="Spikes" parent="." index="2" instance=ExtResource("3_spikes")]
+position = Vector2(232, 72)
 
-[node name="Spikes" parent="." index="3" instance=ExtResource("3_spikes")]
-position = Vector2(120, 184)
+[node name="Spikes2" parent="." index="3" instance=ExtResource("3_spikes")]
+position = Vector2(248, 72)
 
-[node name="Spikes2" parent="." index="4" instance=ExtResource("3_spikes")]
-position = Vector2(136, 184)
+[node name="Spikes3" parent="." index="4" instance=ExtResource("3_spikes")]
+position = Vector2(200, 104)
 
-[node name="Spikes3" parent="." index="5" instance=ExtResource("3_spikes")]
-position = Vector2(232, 184)
+[node name="Spikes4" parent="." index="5" instance=ExtResource("3_spikes")]
+position = Vector2(88, 136)
 
-[node name="Spikes4" parent="." index="6" instance=ExtResource("3_spikes")]
-position = Vector2(248, 184)
+[node name="Spikes5" parent="." index="6" instance=ExtResource("3_spikes")]
+position = Vector2(152, 168)
 
-[node name="Spikes5" parent="." index="7" instance=ExtResource("3_spikes")]
-position = Vector2(264, 184)
+[node name="Spikes6" parent="." index="7" instance=ExtResource("3_spikes")]
+position = Vector2(248, 200)
 
-[node name="Heart" parent="." index="8" instance=ExtResource("5_heart")]
-position = Vector2(264, 56)
+[node name="Spikes7" parent="." index="8" instance=ExtResource("3_spikes")]
+position = Vector2(264, 200)
 
-[node name="Heart2" parent="." index="9" instance=ExtResource("5_heart")]
-position = Vector2(200, 88)
+[node name="Spikes8" parent="." index="9" instance=ExtResource("3_spikes")]
+position = Vector2(200, 232)
 
-[node name="Heart3" parent="." index="10" instance=ExtResource("5_heart")]
-position = Vector2(136, 120)
+[node name="Spikes9" parent="." index="10" instance=ExtResource("3_spikes")]
+position = Vector2(136, 264)
 
-[node name="Heart4" parent="." index="11" instance=ExtResource("5_heart")]
-position = Vector2(72, 152)
+[node name="Spikes10" parent="." index="11" instance=ExtResource("3_spikes")]
+position = Vector2(24, 344)
 
-[node name="LevelTileMap" parent="." index="12"]
-tile_map_data = PackedByteArray("AAAAAAAAAAAEAAAAAAABAAAAAAABAAMAAAACAAAAAAABAAMAAAADAAAAAAABAAMAAAAEAAAAAAABAAMAAAAFAAAAAAABAAMAAAAGAAAAAAABAAMAAAAHAAAAAAABAAMAAAAIAAAAAAABAAMAAAAJAAAAAAABAAMAAAAKAAAAAAABAAMAAAALAAAAAAABAAMAAAAMAAAAAAABAAMAAAANAAAAAAABAAMAAAAOAAAAAAABAAMAAAAPAAAAAAABAAMAAAAQAAAAAAABAAMAAAARAAAAAAABAAMAAAASAAAAAAABAAMAAAATAAAAAAABAAMAAAAUAAAAAAABAAMAAAAVAAAAAAABAAMAAAAWAAAAAAABAAMAAAAXAAAAAAABAAMAAAAYAAAAAAAHAAAAAAAAAAEAAAADAAEAAAAYAAEAAAADAAEAAAAAAAIAAAADAAEAAAAYAAIAAAADAAEAAAAAAAMAAAADAAEAAAAYAAMAAAADAAEAAAAAAAQAAAADAAEAAAAPAAQAAAAAAAMAAAAQAAQAAAABAAMAAAARAAQAAAABAAMAAAASAAQAAAACAAMAAAAYAAQAAAADAAEAAAAAAAUAAAADAAEAAAAYAAUAAAADAAEAAAAAAAYAAAADAAEAAAALAAYAAAAAAAMAAAAMAAYAAAABAAMAAAANAAYAAAABAAMAAAAOAAYAAAACAAMAAAAYAAYAAAADAAEAAAAAAAcAAAADAAEAAAAYAAcAAAADAAEAAAAAAAgAAAADAAEAAAAHAAgAAAAAAAMAAAAIAAgAAAABAAMAAAAJAAgAAAABAAMAAAAKAAgAAAACAAMAAAAYAAgAAAADAAEAAAAAAAkAAAADAAEAAAAYAAkAAAADAAEAAAAAAAoAAAADAAEAAAADAAoAAAAAAAMAAAAEAAoAAAABAAMAAAAFAAoAAAABAAMAAAAGAAoAAAACAAMAAAAYAAoAAAADAAEAAAAAAAsAAAADAAEAAAAYAAsAAAADAAEAAAAAAAwAAAAEAAIAAAABAAwAAAABAAAAAAACAAwAAAABAAAAAAADAAwAAAABAAAAAAAEAAwAAAABAAAAAAAFAAwAAAABAAAAAAAGAAwAAAABAAAAAAAHAAwAAAABAAAAAAAIAAwAAAABAAAAAAAJAAwAAAABAAAAAAAKAAwAAAABAAAAAAALAAwAAAABAAAAAAAMAAwAAAABAAAAAAANAAwAAAABAAAAAAAOAAwAAAABAAAAAAAPAAwAAAABAAAAAAAQAAwAAAABAAAAAAARAAwAAAABAAAAAAASAAwAAAABAAAAAAATAAwAAAABAAAAAAAUAAwAAAABAAAAAAAVAAwAAAABAAAAAAAWAAwAAAABAAAAAAAXAAwAAAABAAAAAAAYAAwAAAAHAAIAAAAAAA0AAAAAAAIAAAABAA0AAAABAAIAAAACAA0AAAABAAIAAAADAA0AAAABAAIAAAAEAA0AAAABAAIAAAAFAA0AAAABAAIAAAAGAA0AAAABAAIAAAAHAA0AAAABAAIAAAAIAA0AAAABAAIAAAAJAA0AAAABAAIAAAAKAA0AAAABAAIAAAALAA0AAAABAAIAAAAMAA0AAAABAAIAAAANAA0AAAABAAIAAAAOAA0AAAABAAIAAAAPAA0AAAABAAIAAAAQAA0AAAABAAIAAAARAA0AAAABAAIAAAASAA0AAAABAAIAAAATAA0AAAABAAIAAAAUAA0AAAABAAIAAAAVAA0AAAABAAIAAAAWAA0AAAABAAIAAAAXAA0AAAABAAIAAAAYAA0AAAACAAIAAAA=")
+[node name="Spikes11" parent="." index="12" instance=ExtResource("3_spikes")]
+position = Vector2(40, 344)
+
+[node name="Spikes12" parent="." index="13" instance=ExtResource("3_spikes")]
+position = Vector2(56, 344)
+
+[node name="Spikes13" parent="." index="14" instance=ExtResource("3_spikes")]
+position = Vector2(72, 344)
+
+[node name="Spikes14" parent="." index="15" instance=ExtResource("3_spikes")]
+position = Vector2(88, 344)
+
+[node name="Spikes15" parent="." index="16" instance=ExtResource("3_spikes")]
+position = Vector2(104, 344)
+
+[node name="Spikes16" parent="." index="17" instance=ExtResource("3_spikes")]
+position = Vector2(120, 344)
+
+[node name="Spikes17" parent="." index="18" instance=ExtResource("3_spikes")]
+position = Vector2(136, 344)
+
+[node name="Spikes18" parent="." index="19" instance=ExtResource("3_spikes")]
+position = Vector2(152, 344)
+
+[node name="Spikes19" parent="." index="20" instance=ExtResource("3_spikes")]
+position = Vector2(168, 344)
+
+[node name="Spikes20" parent="." index="21" instance=ExtResource("3_spikes")]
+position = Vector2(184, 344)
+
+[node name="Spikes21" parent="." index="22" instance=ExtResource("3_spikes")]
+position = Vector2(200, 344)
+
+[node name="Spikes22" parent="." index="23" instance=ExtResource("3_spikes")]
+position = Vector2(216, 344)
+
+[node name="Spikes23" parent="." index="24" instance=ExtResource("3_spikes")]
+position = Vector2(232, 344)
+
+[node name="Spikes24" parent="." index="25" instance=ExtResource("3_spikes")]
+position = Vector2(248, 344)
+
+[node name="Spikes25" parent="." index="26" instance=ExtResource("3_spikes")]
+position = Vector2(264, 344)
+
+[node name="Spikes26" parent="." index="27" instance=ExtResource("3_spikes")]
+position = Vector2(280, 344)
+
+[node name="Spikes27" parent="." index="28" instance=ExtResource("3_spikes")]
+position = Vector2(296, 344)
+
+[node name="Spikes28" parent="." index="29" instance=ExtResource("3_spikes")]
+position = Vector2(312, 344)
+
+[node name="Spikes29" parent="." index="30" instance=ExtResource("3_spikes")]
+position = Vector2(328, 344)
+
+[node name="Spikes30" parent="." index="31" instance=ExtResource("3_spikes")]
+position = Vector2(344, 344)
+
+[node name="Spikes31" parent="." index="32" instance=ExtResource("3_spikes")]
+position = Vector2(360, 344)
+
+[node name="Heart" parent="." index="33" instance=ExtResource("5_heart")]
+position = Vector2(296, 40)
+
+[node name="Heart2" parent="." index="34" instance=ExtResource("5_heart")]
+position = Vector2(264, 72)
+
+[node name="Heart3" parent="." index="35" instance=ExtResource("5_heart")]
+position = Vector2(120, 136)
+
+[node name="Heart4" parent="." index="36" instance=ExtResource("5_heart")]
+position = Vector2(168, 232)
+
+[node name="LevelTileMap" parent="." index="37"]
+tile_map_data = PackedByteArray("AAAAAAAAAAAEAAAAAAABAAAAAAABAAMAAAACAAAAAAABAAMAAAADAAAAAAABAAMAAAAEAAAAAAABAAMAAAAFAAAAAAABAAMAAAAGAAAAAAABAAMAAAAHAAAAAAABAAMAAAAIAAAAAAABAAMAAAAJAAAAAAABAAMAAAAKAAAAAAABAAMAAAALAAAAAAABAAMAAAAMAAAAAAABAAMAAAANAAAAAAABAAMAAAAOAAAAAAABAAMAAAAPAAAAAAABAAMAAAAQAAAAAAABAAMAAAARAAAAAAABAAMAAAASAAAAAAABAAMAAAATAAAAAAABAAMAAAAUAAAAAAABAAMAAAAVAAAAAAABAAMAAAAWAAAAAAABAAMAAAAXAAAAAAAHAAAAAAAAAAEAAAADAAEAAAAXAAEAAAADAAEAAAAAAAIAAAADAAEAAAAXAAIAAAADAAEAAAAAAAMAAAADAAEAAAARAAMAAAAAAAMAAAASAAMAAAABAAMAAAATAAMAAAABAAMAAAAUAAMAAAACAAMAAAAXAAMAAAADAAEAAAAAAAQAAAADAAEAAAAXAAQAAAADAAEAAAAAAAUAAAADAAEAAAANAAUAAAAAAAMAAAAOAAUAAAABAAMAAAAPAAUAAAABAAMAAAAQAAUAAAACAAMAAAAXAAUAAAADAAEAAAAAAAYAAAADAAEAAAAXAAYAAAADAAEAAAAAAAcAAAADAAEAAAAJAAcAAAAAAAMAAAAKAAcAAAABAAMAAAALAAcAAAABAAMAAAAMAAcAAAACAAMAAAAXAAcAAAADAAEAAAAAAAgAAAADAAEAAAAXAAgAAAADAAEAAAAAAAkAAAADAAEAAAAFAAkAAAAAAAMAAAAGAAkAAAABAAMAAAAHAAkAAAABAAMAAAAIAAkAAAACAAMAAAAXAAkAAAADAAEAAAAAAAoAAAADAAEAAAAXAAoAAAADAAEAAAAAAAsAAAADAAEAAAAJAAsAAAAAAAMAAAAKAAsAAAABAAMAAAALAAsAAAABAAMAAAAMAAsAAAACAAMAAAAXAAsAAAADAAEAAAAAAAwAAAADAAEAAAAXAAwAAAADAAEAAAAAAA0AAAADAAEAAAANAA0AAAAAAAMAAAAOAA0AAAABAAMAAAAPAA0AAAABAAMAAAAQAA0AAAACAAMAAAAXAA0AAAADAAEAAAAAAA4AAAADAAEAAAAXAA4AAAADAAEAAAAAAA8AAAADAAEAAAAJAA8AAAAAAAMAAAAKAA8AAAABAAMAAAALAA8AAAABAAMAAAAMAA8AAAACAAMAAAAXAA8AAAADAAEAAAAAABAAAAADAAEAAAAXABAAAAADAAEAAAAAABEAAAADAAEAAAAFABEAAAAAAAMAAAAGABEAAAABAAMAAAAHABEAAAABAAMAAAAIABEAAAACAAMAAAAXABEAAAADAAEAAAAAABIAAAADAAEAAAAXABIAAAADAAEAAAAAABMAAAAEAAQAAAABABMAAAABAAMAAAACABMAAAABAAMAAAADABMAAAABAAMAAAAEABMAAAACAAMAAAAXABMAAAADAAEAAAAAABQAAAADAAEAAAAXABQAAAADAAEAAAAAABUAAAADAAEAAAAXABUAAAADAAEAAAAAABYAAAAIAAMAAAABABYAAAABAAMAAAACABYAAAABAAMAAAADABYAAAABAAMAAAAEABYAAAABAAMAAAAFABYAAAABAAMAAAAGABYAAAABAAMAAAAHABYAAAABAAMAAAAIABYAAAABAAMAAAAJABYAAAABAAMAAAAKABYAAAABAAMAAAALABYAAAABAAMAAAAMABYAAAABAAMAAAANABYAAAABAAMAAAAOABYAAAABAAMAAAAPABYAAAABAAMAAAAQABYAAAABAAMAAAARABYAAAABAAMAAAASABYAAAABAAMAAAATABYAAAABAAMAAAAUABYAAAABAAMAAAAVABYAAAABAAMAAAAWABYAAAABAAMAAAAXABYAAAAHAAMAAAA=")

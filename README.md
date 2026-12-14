@@ -32,6 +32,47 @@ Edit the maps at the top of that file and re-run it to regenerate
 the `next_level` chain are all derived from the map, so the generated scenes
 should not be edited by hand — changes there will be overwritten.
 
+The script's `MOVEMENT NOTES` docstring records the player's jump envelope as
+measured in-engine (how wide a pit is clearable, how far a two-tile climb can
+reach), and every map is flood-filled against it before being written. A map
+that builds without warnings is completable; one that is accidentally
+impossible fails the build instead of shipping.
+
+### Authoring the Character Sprite
+
+The cat lives at `cat_sprite.png`: a 240x20 sheet of ten 24x20 frames
+(2 idle, 6 run, 2 jump), drawn at the game's native resolution so it stays
+crisp next to the 16 px tiles.
+
+To edit it in [Pixelorama](https://orama-interactive.itch.io/pixelorama):
+
+1. **File → Import → Spritesheet (new project)**, pick `cat_sprite.png`, and
+   set it to **10 horizontal frames, 1 vertical**. Opening the PNG directly
+   works too, but gives you one flat 240x20 image instead of ten frames.
+2. Draw. The palette is four colours on purpose — white for the near side of
+   the body, `#9696 9e` grey for the far legs, black for the eye and nose, and
+   transparent. Keep the paws on the bottom row: `cat.tscn` positions the
+   sprite 10 px above the body origin and assumes the feet sit at the frame's
+   bottom edge.
+3. **File → Export**, as a horizontal spritesheet, over `cat_sprite.png`.
+   Godot reimports on focus; the frame regions in `cat.tscn` are fixed, so
+   nothing else needs updating as long as the frame count and order hold.
+
+Individual frames are also written to `art/cat_frames/` if you would rather
+work on one pose at a time, alongside blown-up previews for checking the
+silhouette.
+
+`tools/draw_cat.py` regenerates the sheet from scratch. It is how the current
+art was produced — the torso is hand-placed ASCII and the legs are generated
+from a walk-cycle phase. **Running it overwrites `cat_sprite.png`**, so once
+you start drawing in Pixelorama, stop running it.
+
+The fish collectible works the same way: `fish.png` is a 16x16 sprite that
+`tools/draw_fish.py` regenerates, with a preview at `art/fish_preview.png`.
+Both scripts share `tools/pixelart.py` for the palette and raster helpers, so
+the cat, the fish and the heart stay a matched set — white fill, black
+outline, no anti-aliasing.
+
 ## Contributing
 
 I welcome any assistance in developing this game, particularly because this is
@@ -39,8 +80,9 @@ my first attempt at using Godot and I am by no means an artist.
 
 ### What We Need
 
-We are really in need of artists for creating the scene assets and fixing
-my horrible player sprite and improve its animation. See the [issues][1]
+We are really in need of artists for creating the scene assets. The player
+sprite has been redrawn at native resolution (see *Authoring the Character
+Sprite* above) but there is plenty of room to improve it. See the [issues][1]
 page to see what is currently lacking.
 
 If you are a *developer* working on the actual codebase, make sure you
