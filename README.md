@@ -1,4 +1,4 @@
-# Frame Perfect
+# Frame Purrfect
 
 This is a fodian-style game designed to be frustrating after the first two
 levels, where the player will need to try over and over again to know which
@@ -142,7 +142,7 @@ find his original repository for the tutorial at
 The levels that occur after the first two are designed to be incredibly
 difficult and far less forgiving than [Heartbeast]'s really kind mechanics.
 
-[1]: https://github.com/ashellwig/frame_perfect/issues
+[1]: https://github.com/ashellwig/frame_purrfect/issues
 [2]: https://github.com/uheartbeast
 [3]: https://github.com/uheartbeast/Heart-Platformer-Godot-4
 [4]: https://www.youtube.com/@uheartbeast

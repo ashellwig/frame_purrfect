@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Frame Perfect"
+config/name="Frame Purrfect"
 run/main_scene="uid://mjt4vvqst1tw"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 run/max_fps=60
@@ -37,7 +37,7 @@ window/stretch/mode="canvas_items"
 
 [dotnet]
 
-project/assembly_name="Frame Perfect"
+project/assembly_name="Frame Purrfect"
 
 [editor]
 
