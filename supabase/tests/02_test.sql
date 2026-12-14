@@ -1,0 +1,117 @@
+\set ON_ERROR_STOP off
+\pset pager off
+
+-- Two players to rank against each other.
+insert into auth.users (id) values
+  ('11111111-1111-1111-1111-111111111111'),
+  ('22222222-2222-2222-2222-222222222222');
+
+create function assert_raises(p_sql text, p_label text) returns void
+language plpgsql as $$
+begin
+  execute p_sql;
+  raise notice 'FAIL  % -- expected a rejection, got none', p_label;
+exception when others then
+  raise notice 'pass  % -- rejected: %', p_label, sqlerrm;
+end $$;
+
+create function assert_eq(p_got anyelement, p_want anyelement, p_label text)
+returns void language plpgsql as $$
+begin
+  if p_got is not distinct from p_want then
+    raise notice 'pass  % -- %', p_label, p_got;
+  else
+    raise notice 'FAIL  % -- got %, wanted %', p_label, p_got, p_want;
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------- not signed in
+select set_config('test.uid', '', false);
+select assert_raises(
+  $$select public.submit_run('Nobody', 131.75, array[30.5,33.25,33.0,20.0,15.0]::real[], 11)$$,
+  'submit with no session');
+
+-- ---------------------------------------------------------------- happy path
+select set_config('test.uid', '11111111-1111-1111-1111-111111111111', false);
+select assert_eq(
+  public.submit_run('Mittens', 131.75, array[30.5,33.25,33.0,20.0,15.0]::real[], 11),
+  1, 'first valid run ranks 1');
+
+-- ---------------------------------------------------------------- validation
+select set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
+
+select assert_raises(
+  $$select public.submit_run('Cheat', 10.0, array[30.5,33.25,33.0,20.0,15.0]::real[], 11)$$,
+  'total that disagrees with splits');
+
+select assert_raises(
+  $$select public.submit_run('Cheat', 131.75, array[30.5,33.25,33.0,20.0,15.0]::real[], 3)$$,
+  'incomplete fish count');
+
+select assert_raises(
+  $$select public.submit_run('Cheat', 50.0, array[1.0,1.0,1.0,1.0,46.0]::real[], 11)$$,
+  'split below the plausibility floor');
+
+select assert_raises(
+  $$select public.submit_run('Cheat', 60.0, array[30.0,30.0]::real[], 11)$$,
+  'wrong number of levels');
+
+-- ---------------------------------------------------------------- ranking
+select assert_eq(
+  public.submit_run('Whiskers', 211.0, array[70.0,71.0,30.0,20.0,20.0]::real[], 11),
+  2, 'slower run ranks 2');
+
+select assert_eq(public.my_rank(), 2, 'my_rank agrees');
+
+-- ---------------------------------------------------------------- name hygiene
+select assert_eq(
+  (select display_name from public.runs
+   where user_id = '22222222-2222-2222-2222-222222222222'),
+  'Whiskers', 'name stored verbatim');
+
+-- ---------------------------------------------------------------- rate limit
+select assert_raises(
+  $$select public.submit_run('Whiskers', 120.0, array[30.0,30.0,20.0,20.0,20.0]::real[], 11)$$,
+  'second submit inside the 10s window');
+
+-- Pretend the window has passed, then improve the time.
+update public.runs set last_submit_at = now() - interval '1 hour'
+  where user_id = '22222222-2222-2222-2222-222222222222';
+select assert_eq(
+  public.submit_run('Whiskers', 120.0, array[30.0,30.0,20.0,20.0,20.0]::real[], 11),
+  1, 'improved run takes rank 1');
+
+-- A slower run must not overwrite the stored best.
+update public.runs set last_submit_at = now() - interval '1 hour'
+  where user_id = '22222222-2222-2222-2222-222222222222';
+select public.submit_run('Whiskers', 300.0, array[60.0,60.0,60.0,60.0,60.0]::real[], 11);
+select assert_eq(
+  (select total_time from public.runs
+   where user_id = '22222222-2222-2222-2222-222222222222'),
+  120.0::real, 'personal best survives a slower submit');
+
+-- ---------------------------------------------------------------- client cannot write
+set role authenticated;
+select set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
+
+select assert_raises(
+  $$insert into public.runs (user_id, display_name, total_time, splits, collectibles)
+    values ('22222222-2222-2222-2222-222222222222','Hax',0.1,array[0.1,0.1,0.1,0.1,0.1]::real[],11)$$,
+  'direct INSERT as a signed-in client');
+
+select assert_raises(
+  $$update public.runs set total_time = 0.1$$,
+  'direct UPDATE as a signed-in client');
+
+select assert_raises($$delete from public.runs$$, 'direct DELETE as a signed-in client');
+
+select assert_eq((select count(*)::int from public.runs), 2, 'client can still read the board');
+
+reset role;
+
+-- The too-slow submit above stored nothing, but must still have moved the
+-- clock -- otherwise the rate limit is dodgeable by submitting junk forever.
+select set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
+select assert_raises(
+  $$select public.submit_run('Whiskers', 110.0, array[30.0,30.0,20.0,15.0,15.0]::real[], 11)$$,
+  'clock advances even after a too-slow submit');

@@ -34,11 +34,29 @@ text = "Leaderboard"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
 theme_override_font_sizes/font_size = 8
-text = "Fastest Frame Purrfect runs on this machine"
+text = "Fastest Frame Purrfect runs"
 horizontal_alignment = 1
+
+[node name="Tabs" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+alignment = 1
+
+[node name="GlobalButton" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Global"
+
+[node name="LocalButton" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "This Machine"
 
 [node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -73,4 +91,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Back"
 
+[connection signal="pressed" from="MarginContainer/VBoxContainer/Tabs/GlobalButton" to="." method="_on_global_button_pressed"]
+[connection signal="pressed" from="MarginContainer/VBoxContainer/Tabs/LocalButton" to="." method="_on_local_button_pressed"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/BackButton" to="." method="_on_back_button_pressed"]

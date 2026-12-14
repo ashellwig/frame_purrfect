@@ -44,7 +44,13 @@ func _submit() -> void:
 	var entered: String = Leaderboard.sanitize_name(name_edit.text)
 	RunState.player_name = entered
 
-	var rank: int = Leaderboard.submit(
+	# Mashing Enter would otherwise post the run several times over.
+	submit_button.disabled = true
+	name_edit.editable = false
+	result_label.text = "Saving..."
+	result_label.show()
+
+	var outcome: Dictionary = await Leaderboard.submit(
 			entered,
 			RunState.total_time(),
 			RunState.level_times,
@@ -52,7 +58,20 @@ func _submit() -> void:
 	)
 
 	name_prompt.hide()
-	result_label.text = "Saved as %s - rank #%d" % [entered, rank]
+	var local_rank: int = int(outcome["local_rank"])
+	var global_rank: int = int(outcome["global_rank"])
+	var problem: String = str(outcome["error"])
+
+	# The run is on the local board either way, so the wording never suggests it
+	# was lost -- only that it did not reach the global board.
+	if global_rank > 0:
+		result_label.text = "Saved as %s -- #%d global, #%d here" % [
+				entered, global_rank, local_rank]
+	elif problem.is_empty():
+		result_label.text = "Saved as %s -- rank #%d" % [entered, local_rank]
+	else:
+		result_label.text = "Saved here as #%d. %s" % [local_rank, problem]
+
 	result_label.show()
 	leaderboard_button.grab_focus()
 

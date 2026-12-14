@@ -59,6 +59,7 @@ func total_collectibles() -> int:
 
 ## Format seconds the way the HUD and the leaderboard both show it.
 func format_time(seconds: float) -> String:
+	@warning_ignore("integer_division")
 	var minutes: int = int(seconds) / 60
 	var rest: float = seconds - float(minutes * 60)
 	if minutes > 0:

@@ -1,0 +1,295 @@
+extends Node
+## REST client for the Supabase backend: email/password auth, plus the two
+## calls the leaderboard needs.
+##
+## Autoloaded as `Supabase`. Everything here is plain HTTPRequest against the
+## documented REST endpoints -- there is no official Godot SDK for Supabase and
+## a third-party addon would be one more thing to keep alive across engine
+## versions.
+##
+## Every network method is a coroutine: call them with `await`. They return a
+## result dictionary (see `_request`) or, for the auth calls, an empty string on
+## success and a human-readable message on failure.
+
+## Emitted whenever the player signs in or out, so menus can redraw.
+signal auth_changed(signed_in: bool)
+
+## Where the session is cached between launches.
+##
+## This is plaintext. Godot cannot reach the system keychain without a
+## GDExtension, so a refresh token sitting here is readable by anything running
+## as the player. That is an accepted risk for a leaderboard account and would
+## not be for anything that mattered more.
+const SESSION_PATH := "user://session.json"
+
+## Renew this long before expiry, so a token cannot die mid-request.
+const REFRESH_MARGIN_SECONDS := 60
+
+## Give up on a hung request rather than leaving the UI waiting forever.
+const TIMEOUT_SECONDS := 15.0
+
+var _access_token: String = ""
+var _refresh_token: String = ""
+var _expires_at: int = 0
+var _user_id: String = ""
+var _email: String = ""
+
+
+func _ready() -> void:
+	_load_session()
+
+
+## True when there is a session, even if its access token needs renewing.
+func is_signed_in() -> bool:
+	return not _refresh_token.is_empty()
+
+
+func user_id() -> String:
+	return _user_id
+
+
+func email() -> String:
+	return _email
+
+
+## Register a new account. Returns "" on success, else a message to show.
+##
+## With email confirmation enabled on the project this returns success without
+## a session, and the player must click the link before they can sign in. The
+## local stack has confirmations off, so there a sign-up signs you straight in.
+func sign_up(account_email: String, password: String) -> String:
+	var result := await _request(
+			HTTPClient.METHOD_POST,
+			"/auth/v1/signup",
+			{"email": account_email, "password": password},
+			false)
+	if not result["ok"]:
+		return str(result["error"])
+	_adopt_session(result["data"])
+	return ""
+
+
+## Sign in to an existing account. Returns "" on success, else a message.
+func sign_in(account_email: String, password: String) -> String:
+	var result := await _request(
+			HTTPClient.METHOD_POST,
+			"/auth/v1/token?grant_type=password",
+			{"email": account_email, "password": password},
+			false)
+	if not result["ok"]:
+		return str(result["error"])
+	_adopt_session(result["data"])
+	return ""
+
+
+## Forget the session. Best-effort server-side revoke, then always clear locally.
+func sign_out() -> void:
+	if not _access_token.is_empty():
+		await _request(HTTPClient.METHOD_POST, "/auth/v1/logout", null, true)
+	_clear_session()
+
+
+## Call a Postgres function. `args` keys must match the function's parameters.
+##
+## Named `call_function` rather than the obvious `rpc`, because Node already has
+## an `rpc()` for multiplayer: a method of that name here is shadowed by the
+## native one at the call site, which fails as a confusing type error.
+##
+## A function returning a single value arrives as a bare JSON number, which
+## JSON.parse_string gives back as a float -- submit_run's integer rank comes
+## through as 1.0, not 1. Wrap it in int() at the call site.
+func call_function(function_name: String, args: Dictionary) -> Dictionary:
+	return await _request(
+			HTTPClient.METHOD_POST, "/rest/v1/rpc/" + function_name, args, true)
+
+
+## Read rows. `query` is a PostgREST query string, e.g.
+## "runs?select=display_name,total_time&order=total_time.asc&limit=20".
+func select_rows(query: String) -> Dictionary:
+	return await _request(HTTPClient.METHOD_GET, "/rest/v1/" + query, null, true)
+
+
+## Swap the refresh token for a fresh access token. Returns "" on success.
+func refresh_session() -> String:
+	if _refresh_token.is_empty():
+		return "not signed in"
+	var result := await _request(
+			HTTPClient.METHOD_POST,
+			"/auth/v1/token?grant_type=refresh_token",
+			{"refresh_token": _refresh_token},
+			false)
+	if not result["ok"]:
+		# A refresh token that the server no longer accepts is unrecoverable:
+		# drop it rather than retrying it on every subsequent call.
+		_clear_session()
+		return str(result["error"])
+	_adopt_session(result["data"])
+	return ""
+
+
+# ---------------------------------------------------------------- internals
+
+## Perform one request.
+##
+## Returns {ok: bool, status: int, data: Variant, error: String}. When
+## `authenticated` is true the player's access token is sent and renewed first
+## if it is close to expiring; otherwise the request goes out as the anon role.
+func _request(method: int, path: String, body: Variant,
+		authenticated: bool) -> Dictionary:
+	if not SupabaseConfig.is_configured():
+		return _failure(0, "backend is not configured")
+
+	if authenticated and not await _ensure_fresh_token():
+		return _failure(401, "session expired, sign in again")
+
+	var http := HTTPRequest.new()
+	http.timeout = TIMEOUT_SECONDS
+	add_child(http)
+
+	var token := _access_token if authenticated and not _access_token.is_empty() \
+			else SupabaseConfig.anon_key()
+	var headers: PackedStringArray = [
+		"apikey: " + SupabaseConfig.anon_key(),
+		"Authorization: Bearer " + token,
+		"Content-Type: application/json",
+		"Accept: application/json",
+	]
+
+	var payload := "" if body == null else JSON.stringify(body)
+	var started := http.request(SupabaseConfig.url() + path, headers, method, payload)
+	if started != OK:
+		http.queue_free()
+		return _failure(0, "could not reach the server (%s)" % error_string(started))
+
+	var outcome: Array = await http.request_completed
+	http.queue_free()
+
+	var transport_result: int = outcome[0]
+	var status: int = outcome[1]
+	var raw: PackedByteArray = outcome[3]
+
+	if transport_result != HTTPRequest.RESULT_SUCCESS:
+		return _failure(status, _transport_message(transport_result))
+
+	var text := raw.get_string_from_utf8()
+	# A 204 and some RPC replies have no body at all, which is not an error.
+	var data: Variant = null if text.strip_edges().is_empty() \
+			else JSON.parse_string(text)
+
+	if status < 200 or status >= 300:
+		return _failure(status, _server_message(data, status))
+
+	return {"ok": true, "status": status, "data": data, "error": ""}
+
+
+func _failure(status: int, message: String) -> Dictionary:
+	return {"ok": false, "status": status, "data": null, "error": message}
+
+
+## Pull the useful sentence out of whichever error shape came back. GoTrue and
+## PostgREST disagree about which key holds it, and a proxy may send neither.
+func _server_message(data: Variant, status: int) -> String:
+	if data is Dictionary:
+		var body: Dictionary = data
+		for key: String in ["error_description", "msg", "message", "error"]:
+			var value: Variant = body.get(key)
+			if value is String and not (value as String).is_empty():
+				return value
+	if status == 401 or status == 403:
+		return "not allowed (HTTP %d)" % status
+	return "server returned HTTP %d" % status
+
+
+func _transport_message(transport_result: int) -> String:
+	match transport_result:
+		HTTPRequest.RESULT_TIMEOUT:
+			return "the server took too long to answer"
+		HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CANT_RESOLVE:
+			return "could not reach the server -- are you online?"
+		HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
+			return "secure connection failed"
+		_:
+			return "network error (%d)" % transport_result
+
+
+## Renew the access token if it is missing or nearly expired.
+func _ensure_fresh_token() -> bool:
+	if _refresh_token.is_empty():
+		return false
+	var deadline := Time.get_unix_time_from_system() + REFRESH_MARGIN_SECONDS
+	if not _access_token.is_empty() and float(_expires_at) > deadline:
+		return true
+	return (await refresh_session()).is_empty()
+
+
+func _adopt_session(data: Variant) -> void:
+	if not data is Dictionary:
+		return
+	var body: Dictionary = data
+
+	# Sign-up with confirmations on returns the user but no tokens. Keep the
+	# identity, stay signed out, and let the caller explain why.
+	var access: Variant = body.get("access_token")
+	if access is String and not (access as String).is_empty():
+		_access_token = access
+	var refresh: Variant = body.get("refresh_token")
+	if refresh is String and not (refresh as String).is_empty():
+		_refresh_token = refresh
+
+	# `expires_at` is absolute and preferred; `expires_in` is relative and is
+	# what the refresh endpoint tends to send.
+	if body.has("expires_at"):
+		_expires_at = int(body["expires_at"])
+	elif body.has("expires_in"):
+		_expires_at = int(Time.get_unix_time_from_system()) + int(body["expires_in"])
+
+	var user: Variant = body.get("user")
+	if user is Dictionary:
+		_user_id = str((user as Dictionary).get("id", _user_id))
+		_email = str((user as Dictionary).get("email", _email))
+
+	_save_session()
+	auth_changed.emit(is_signed_in())
+
+
+func _clear_session() -> void:
+	_access_token = ""
+	_refresh_token = ""
+	_expires_at = 0
+	_user_id = ""
+	_email = ""
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SESSION_PATH))
+	auth_changed.emit(false)
+
+
+func _save_session() -> void:
+	var file := FileAccess.open(SESSION_PATH, FileAccess.WRITE)
+	if file == null:
+		push_warning("Supabase: could not write %s" % SESSION_PATH)
+		return
+	file.store_string(JSON.stringify({
+		"access_token": _access_token,
+		"refresh_token": _refresh_token,
+		"expires_at": _expires_at,
+		"user_id": _user_id,
+		"email": _email,
+	}, "\t"))
+
+
+func _load_session() -> void:
+	if not FileAccess.file_exists(SESSION_PATH):
+		return
+	var file := FileAccess.open(SESSION_PATH, FileAccess.READ)
+	if file == null:
+		return
+	# A truncated or hand-edited session should sign the player out, not crash.
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not parsed is Dictionary:
+		push_warning("Supabase: %s is not valid JSON, ignoring" % SESSION_PATH)
+		return
+	var body: Dictionary = parsed
+	_access_token = str(body.get("access_token", ""))
+	_refresh_token = str(body.get("refresh_token", ""))
+	_expires_at = int(body.get("expires_at", 0))
+	_user_id = str(body.get("user_id", ""))
+	_email = str(body.get("email", ""))

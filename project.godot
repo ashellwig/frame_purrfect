@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 Events="*res://events.gd"
 LevelTransition="*res://level_transition.tscn"
 RunState="*res://run_state.gd"
+Supabase="*res://supabase.gd"
 Leaderboard="*res://leaderboard.gd"
 
 [debug]

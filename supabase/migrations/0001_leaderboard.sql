@@ -18,7 +18,11 @@ create table if not exists public.runs (
   splits       real[]      not null,
   collectibles integer     not null,
   created_at   timestamptz not null default now(),
-  updated_at   timestamptz not null default now()
+  -- When the stored best was set, versus when this player last submitted
+  -- anything at all. They differ, and the rate limit needs the second one --
+  -- see the note on last_submit_at in submit_run().
+  best_set_at    timestamptz not null default now(),
+  last_submit_at timestamptz not null default now()
 );
 
 create index if not exists runs_total_time_idx on public.runs (total_time);
@@ -79,7 +83,7 @@ begin
 
   -- Rate limit before doing any work: one submission per ten seconds is far
   -- more than finishing a five-level run could ever need.
-  select updated_at into v_last from public.runs where user_id = v_user;
+  select last_submit_at into v_last from public.runs where user_id = v_user;
   if v_last is not null and v_last > now() - interval '10 seconds' then
     raise exception 'submitting too fast' using errcode = '53400';
   end if;
@@ -126,12 +130,21 @@ begin
   values
     (v_user, v_name, p_total, p_splits, p_collectibles)
   on conflict (user_id) do update
-    set display_name = excluded.display_name,
-        total_time   = excluded.total_time,
-        splits       = excluded.splits,
-        collectibles = excluded.collectibles,
-        updated_at   = now()
-    where excluded.total_time < r.total_time;
+    set display_name = case when excluded.total_time < r.total_time
+                            then excluded.display_name else r.display_name end,
+        total_time   = least(r.total_time, excluded.total_time),
+        splits       = case when excluded.total_time < r.total_time
+                            then excluded.splits else r.splits end,
+        collectibles = case when excluded.total_time < r.total_time
+                            then excluded.collectibles else r.collectibles end,
+        best_set_at  = case when excluded.total_time < r.total_time
+                            then now() else r.best_set_at end,
+        -- Deliberately NOT conditional. A `where excluded.total_time <
+        -- r.total_time` on the whole UPDATE reads more neatly, but then a
+        -- submission too slow to store touches no row, the clock never moves,
+        -- and the rate limit above can be dodged forever by submitting runs
+        -- that are bad on purpose. This advances on every accepted call.
+        last_submit_at = now();
 
   -- The row may be the one just inserted, the one just updated, or an older
   -- and faster run that the WHERE above refused to overwrite. Rank whichever

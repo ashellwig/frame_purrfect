@@ -14,21 +14,21 @@ script = ExtResource("1_jwbto")
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="VBoxContainer"]
+[node name="Title" type="Label" parent="VBoxContainer" unique_id=1495195779]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
 theme_override_font_sizes/font_size = 24
 text = "Frame Purrfect"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="VBoxContainer"]
+[node name="Subtitle" type="Label" parent="VBoxContainer" unique_id=1975415999]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
 theme_override_font_sizes/font_size = 8
 text = "Nine lives will not be enough"
 horizontal_alignment = 1
 
-[node name="TitleSpacer" type="Control" parent="VBoxContainer"]
+[node name="TitleSpacer" type="Control" parent="VBoxContainer" unique_id=392574900]
 custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 
@@ -41,10 +41,23 @@ text = "Start Game"
 layout_mode = 2
 text = "Leaderboard"
 
+[node name="AccountButton" type="Button" parent="VBoxContainer" unique_id=905239649]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sign In"
+
 [node name="QuitButton" type="Button" parent="VBoxContainer" unique_id=509061781]
 layout_mode = 2
 text = "Quit"
 
+[node name="AccountStatus" type="Label" parent="VBoxContainer" unique_id=1381478560]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.45, 0.5, 1)
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+
 [connection signal="pressed" from="VBoxContainer/StartGameButton" to="." method="_on_start_game_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/LeaderboardButton" to="." method="_on_leaderboard_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/AccountButton" to="." method="_on_account_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/QuitButton" to="." method="_on_quit_button_pressed"]
