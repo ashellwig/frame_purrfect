@@ -34,10 +34,18 @@ func _get_json(url: String) -> Variant:
 	return JSON.parse_string((outcome[3] as PackedByteArray).get_string_from_utf8())
 
 
+## How long to wait for a message before giving up.
+const TIMEOUT_SECONDS := 20.0
+
 ## The six-digit code from the newest message to `address`, or "" if none
 ## arrives. Polls, because the mail is sent after the signup response returns.
+##
+## Deadline is wall-clock on purpose. Polling a fixed number of frames looks
+## equivalent and is not: thirty frames is half a second, so it raced delivery
+## and passed only when the HTTP round-trips happened to be slow enough.
 func code_for(address: String) -> String:
-	for _attempt in 30:
+	var deadline := Time.get_ticks_msec() + int(TIMEOUT_SECONDS * 1000.0)
+	while Time.get_ticks_msec() < deadline:
 		var listing: Variant = await _get_json("%s/api/v1/messages?limit=30" % BASE_URL)
 		if listing is Dictionary:
 			for message: Variant in (listing as Dictionary).get("messages", []):
@@ -60,7 +68,7 @@ func code_for(address: String) -> String:
 					var found := RegEx.create_from_string(r"\b(\d{6})\b").search(text)
 					if found != null:
 						return found.get_string(1)
-		await _host.get_tree().process_frame
+		await _host.get_tree().create_timer(0.25).timeout
 	return ""
 
 

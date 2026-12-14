@@ -186,11 +186,18 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "http://127.0.0.1:3000",
+    "site_url": "https://ashhellwig.com",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000"],
+    // Loopback is here for the Google sign-in flow to come: a desktop app has no
+    // URL of its own, so it binds a local port and has the provider redirect
+    // back to it. The port is picked at runtime, hence the glob.
+    "additional_redirect_urls": [
+      "https://ashhellwig.com",
+      "http://127.0.0.1:*",
+      "http://localhost:*"
+    ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -275,15 +282,23 @@
         "content_path": "./supabase/templates/confirmation.html"
       } },
 
-      // Use a production-ready SMTP server
+      // The real mail path, IONOS, lives in the hosted dashboard -- this block
+      // configures the LOCAL stack only and is deliberately left commented, so
+      // `supabase start` keeps catching mail in Mailpit instead of emailing
+      // real people every time a test signs up. The values mirror production;
+      // see supabase/PRODUCTION.md, which is the authoritative record since
+      // auth config is ignored on production deploys.
+      //
+      // Uncomment ONLY to debug deliverability against the real server, and set
+      // SMTP_PASSWORD in your environment first -- never inline the password.
       // "smtp": {
       //   "enabled": true,
-      //   "host": "smtp.sendgrid.net",
-      //   "port": 587,
-      //   "user": "apikey",
-      //   "pass": "env(SENDGRID_API_KEY)",
-      //   "admin_email": "admin@email.com",
-      //   "sender_name": "Admin"
+      //   "host": "smtp.ionos.com",
+      //   "port": 465,
+      //   "user": "no-reply@ashhellwig.com",
+      //   "pass": "env(SMTP_PASSWORD)",
+      //   "admin_email": "no-reply@ashhellwig.com",
+      //   "sender_name": "Ash Hellwig"
       // },
 
       // Uncomment to customize email template

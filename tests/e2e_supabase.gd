@@ -30,6 +30,9 @@ func _ready() -> void:
 	var test_password := "Aa1!%s" % Marshalls.raw_to_base64(crypto.generate_random_bytes(18))
 
 	# -------------------------------------------------- signed out means locked out
+	# Explicit, because the session persists to user:// and whatever ran before
+	# this may have left one behind.
+	await api.sign_out()
 	var denied: Dictionary = await api.select_rows("runs?select=*")
 	_check("signed out cannot read the board", denied["ok"], false)
 

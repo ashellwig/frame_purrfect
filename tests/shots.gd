@@ -32,4 +32,6 @@ func _ready() -> void:
 	var menu: Node = (load("res://start_menu.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(menu)
 	await _shoot(menu, "menu_verified")
+	# Leave no session behind: the suites assume they start signed out.
+	await Supabase.sign_out()
 	get_tree().quit()
