@@ -46,6 +46,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Sign In"
 
+[node name="SignOutButton" type="Button" parent="VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sign Out"
+
 [node name="QuitButton" type="Button" parent="VBoxContainer" unique_id=509061781]
 layout_mode = 2
 text = "Quit"
@@ -60,4 +65,5 @@ horizontal_alignment = 1
 [connection signal="pressed" from="VBoxContainer/StartGameButton" to="." method="_on_start_game_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/LeaderboardButton" to="." method="_on_leaderboard_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/AccountButton" to="." method="_on_account_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/SignOutButton" to="." method="_on_sign_out_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/QuitButton" to="." method="_on_quit_button_pressed"]

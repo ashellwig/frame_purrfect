@@ -33,6 +33,15 @@ var _refresh_token: String = ""
 var _expires_at: int = 0
 var _user_id: String = ""
 var _email: String = ""
+var _email_verified: bool = false
+
+## Address awaiting a verification code.
+##
+## Signing up with confirmations enabled returns a user but no session, so there
+## is nothing in the session to remember the address by. Kept here, and
+## persisted, so closing the game mid-signup does not strand the account with no
+## way back to the code entry.
+var pending_email: String = ""
 
 
 func _ready() -> void:
@@ -52,6 +61,11 @@ func email() -> String:
 	return _email
 
 
+## Whether this account's address has been confirmed with a code.
+func email_verified() -> bool:
+	return _email_verified
+
+
 ## Register a new account. Returns "" on success, else a message to show.
 ##
 ## With email confirmation enabled on the project this returns success without
@@ -66,7 +80,40 @@ func sign_up(account_email: String, password: String) -> String:
 	if not result["ok"]:
 		return str(result["error"])
 	_adopt_session(result["data"])
+	# With confirmations on the server returns a user but no session, so the
+	# address has to be remembered for the code screen to act on.
+	if not is_signed_in():
+		pending_email = account_email
+		_save_session()
 	return ""
+
+
+## Confirm an address with the six-digit code from the email.
+##
+## On success the server returns a real session, so this doubles as the sign-in
+## that completes a fresh sign-up. Returns "" on success, else a message.
+func verify_email_code(account_email: String, code: String) -> String:
+	var result := await _request(
+			HTTPClient.METHOD_POST,
+			"/auth/v1/verify",
+			{"type": "email", "email": account_email, "token": code.strip_edges()},
+			false)
+	if not result["ok"]:
+		return str(result["error"])
+	_adopt_session(result["data"])
+	pending_email = ""
+	_save_session()
+	return ""
+
+
+## Send another verification code. Returns "" on success, else a message.
+func resend_verification(account_email: String) -> String:
+	var result := await _request(
+			HTTPClient.METHOD_POST,
+			"/auth/v1/resend",
+			{"type": "signup", "email": account_email},
+			false)
+	return "" if result["ok"] else str(result["error"])
 
 
 ## Sign in to an existing account. Returns "" on success, else a message.
@@ -77,7 +124,13 @@ func sign_in(account_email: String, password: String) -> String:
 			{"email": account_email, "password": password},
 			false)
 	if not result["ok"]:
-		return str(result["error"])
+		var message := str(result["error"])
+		# GoTrue refuses an unconfirmed account. That is not a dead end: remember
+		# the address so the screen can offer code entry instead of just "no".
+		if message.to_lower().contains("not confirmed"):
+			pending_email = account_email
+			_save_session()
+		return message
 	_adopt_session(result["data"])
 	return ""
 
@@ -243,10 +296,23 @@ func _adopt_session(data: Variant) -> void:
 	elif body.has("expires_in"):
 		_expires_at = int(Time.get_unix_time_from_system()) + int(body["expires_in"])
 
-	var user: Variant = body.get("user")
-	if user is Dictionary:
-		_user_id = str((user as Dictionary).get("id", _user_id))
-		_email = str((user as Dictionary).get("email", _email))
+	# Two response shapes. A session reply nests the account under "user"; a
+	# sign-up that produced no session returns the user object at the top level.
+	var user: Dictionary = {}
+	var nested: Variant = body.get("user")
+	if nested is Dictionary:
+		user = nested
+	elif body.has("id") and body.has("email"):
+		user = body
+
+	if not user.is_empty():
+		_user_id = str(user.get("id", _user_id))
+		_email = str(user.get("email", _email))
+		# Present and non-null only once the address has been confirmed.
+		var confirmed: Variant = user.get("email_confirmed_at")
+		if confirmed == null:
+			confirmed = user.get("confirmed_at")
+		_email_verified = confirmed != null and not str(confirmed).is_empty()
 
 	_save_session()
 	auth_changed.emit(is_signed_in())
@@ -258,6 +324,8 @@ func _clear_session() -> void:
 	_expires_at = 0
 	_user_id = ""
 	_email = ""
+	_email_verified = false
+	pending_email = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SESSION_PATH))
 	auth_changed.emit(false)
 
@@ -273,6 +341,8 @@ func _save_session() -> void:
 		"expires_at": _expires_at,
 		"user_id": _user_id,
 		"email": _email,
+		"email_verified": _email_verified,
+		"pending_email": pending_email,
 	}, "\t"))
 
 
@@ -293,3 +363,5 @@ func _load_session() -> void:
 	_expires_at = int(body.get("expires_at", 0))
 	_user_id = str(body.get("user_id", ""))
 	_email = str(body.get("email", ""))
+	_email_verified = bool(body.get("email_verified", false))
+	pending_email = str(body.get("pending_email", ""))

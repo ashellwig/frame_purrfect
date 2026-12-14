@@ -20,7 +20,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(248, 0)
 layout_mode = 2
 theme_override_constants/separation = 3
 
@@ -36,45 +36,103 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
 theme_override_font_sizes/font_size = 8
+autowrap_mode = 2
 text = "Sign in to post to the global board"
 horizontal_alignment = 1
 
-[node name="EmailLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="CredentialsBox" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="EmailLabel" type="Label" parent="CenterContainer/VBoxContainer/CredentialsBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
 theme_override_font_sizes/font_size = 8
 text = "Email"
 
-[node name="EmailEdit" type="LineEdit" parent="CenterContainer/VBoxContainer"]
+[node name="EmailEdit" type="LineEdit" parent="CenterContainer/VBoxContainer/CredentialsBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 8
 
-[node name="PasswordLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="PasswordLabel" type="Label" parent="CenterContainer/VBoxContainer/CredentialsBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
 theme_override_font_sizes/font_size = 8
 text = "Password"
 
-[node name="PasswordEdit" type="LineEdit" parent="CenterContainer/VBoxContainer"]
+[node name="PasswordEdit" type="LineEdit" parent="CenterContainer/VBoxContainer/CredentialsBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 8
 secret = true
 
-[node name="Buttons" type="HBoxContainer" parent="CenterContainer/VBoxContainer"]
+[node name="PasswordHint" type="Label" parent="CenterContainer/VBoxContainer/CredentialsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.45, 0.5, 1)
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 2
+text = "8+ characters with a capital, a lowercase, a number and a symbol"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="CenterContainer/VBoxContainer/CredentialsBox"]
 layout_mode = 2
 alignment = 1
 
-[node name="SignInButton" type="Button" parent="CenterContainer/VBoxContainer/Buttons"]
+[node name="SignInButton" type="Button" parent="CenterContainer/VBoxContainer/CredentialsBox/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Sign In"
 
-[node name="SignUpButton" type="Button" parent="CenterContainer/VBoxContainer/Buttons"]
+[node name="SignUpButton" type="Button" parent="CenterContainer/VBoxContainer/CredentialsBox/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Create Account"
+
+[node name="VerifyBox" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="CodeLabel" type="Label" parent="CenterContainer/VBoxContainer/VerifyBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 2
+text = "Enter the 6-digit code we emailed you"
+horizontal_alignment = 1
+
+[node name="CodeEdit" type="LineEdit" parent="CenterContainer/VBoxContainer/VerifyBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 12
+alignment = 1
+max_length = 6
+
+[node name="VerifyButtons" type="HBoxContainer" parent="CenterContainer/VBoxContainer/VerifyBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="VerifyButton" type="Button" parent="CenterContainer/VBoxContainer/VerifyBox/VerifyButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Verify"
+
+[node name="ResendButton" type="Button" parent="CenterContainer/VBoxContainer/VerifyBox/VerifyButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Resend Code"
+
+[node name="CancelVerifyButton" type="Button" parent="CenterContainer/VBoxContainer/VerifyBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Use a different email"
 
 [node name="MessageLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 unique_name_in_owner = true
@@ -93,8 +151,12 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Back"
 
-[connection signal="pressed" from="CenterContainer/VBoxContainer/Buttons/SignInButton" to="." method="_on_sign_in_button_pressed"]
-[connection signal="pressed" from="CenterContainer/VBoxContainer/Buttons/SignUpButton" to="." method="_on_sign_up_button_pressed"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/CredentialsBox/Buttons/SignInButton" to="." method="_on_sign_in_button_pressed"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/CredentialsBox/Buttons/SignUpButton" to="." method="_on_sign_up_button_pressed"]
+[connection signal="text_submitted" from="CenterContainer/VBoxContainer/CredentialsBox/PasswordEdit" to="." method="_on_password_edit_text_submitted"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/VerifyBox/VerifyButtons/VerifyButton" to="." method="_on_verify_button_pressed"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/VerifyBox/VerifyButtons/ResendButton" to="." method="_on_resend_button_pressed"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/VerifyBox/CancelVerifyButton" to="." method="_on_cancel_verify_button_pressed"]
+[connection signal="text_submitted" from="CenterContainer/VBoxContainer/VerifyBox/CodeEdit" to="." method="_on_code_edit_text_submitted"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/SignOutButton" to="." method="_on_sign_out_button_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/BackButton" to="." method="_on_back_button_pressed"]
-[connection signal="text_submitted" from="CenterContainer/VBoxContainer/PasswordEdit" to="." method="_on_password_edit_text_submitted"]

@@ -4,18 +4,44 @@ extends Control
 ## Deliberately skippable: the game is fully playable signed out, and a run is
 ## always kept on the local board either way. This screen exists to opt in, not
 ## to gate the game behind an account.
+##
+## Three states, because signing up no longer ends in a session -- the address
+## has to be confirmed with an emailed code first.
+
+enum Mode {
+	## Signed out, collecting an email and password.
+	CREDENTIALS,
+	## An address is awaiting its six-digit code.
+	VERIFY,
+	## Signed in; nothing to do but sign out.
+	ACCOUNT,
+}
+
+const OK_COLOUR := Color(0.6, 0.85, 0.6)
+const ERROR_COLOUR := Color(0.95, 0.55, 0.55)
+
+## Mirrors the server's `password_requirements` setting. Validating here as well
+## is purely so the player gets told before a round trip -- the server is still
+## the one that decides.
+const MIN_PASSWORD_LENGTH := 8
 
 @onready var subtitle: Label = %Subtitle
+@onready var credentials_box: VBoxContainer = %CredentialsBox
 @onready var email_edit: LineEdit = %EmailEdit
 @onready var password_edit: LineEdit = %PasswordEdit
 @onready var sign_in_button: Button = %SignInButton
 @onready var sign_up_button: Button = %SignUpButton
-@onready var sign_out_button: Button = %SignOutButton
+@onready var verify_box: VBoxContainer = %VerifyBox
+@onready var code_label: Label = %CodeLabel
+@onready var code_edit: LineEdit = %CodeEdit
+@onready var verify_button: Button = %VerifyButton
+@onready var resend_button: Button = %ResendButton
+@onready var cancel_verify_button: Button = %CancelVerifyButton
 @onready var message_label: Label = %MessageLabel
+@onready var sign_out_button: Button = %SignOutButton
 @onready var back_button: Button = %BackButton
 
-const OK_COLOUR := Color(0.6, 0.85, 0.6)
-const ERROR_COLOUR := Color(0.95, 0.55, 0.55)
+var _mode: Mode = Mode.CREDENTIALS
 
 
 func _ready() -> void:
@@ -24,21 +50,36 @@ func _ready() -> void:
 	_refresh()
 
 
+func _current_mode() -> Mode:
+	if Supabase.is_signed_in():
+		return Mode.ACCOUNT
+	if not Supabase.pending_email.is_empty():
+		return Mode.VERIFY
+	return Mode.CREDENTIALS
+
+
 func _refresh() -> void:
-	var signed_in := Supabase.is_signed_in()
+	_mode = _current_mode()
 
-	# The fields and the two sign-in buttons are pointless once signed in, and
-	# leaving them focusable would let the player tab into dead controls.
-	for control: Control in [email_edit, password_edit, sign_in_button, sign_up_button]:
-		control.visible = not signed_in
-	sign_out_button.visible = signed_in
+	# Whole sections are shown or hidden together. Toggling the fields alone
+	# would leave their labels behind, captioning nothing.
+	credentials_box.visible = _mode == Mode.CREDENTIALS
+	verify_box.visible = _mode == Mode.VERIFY
+	sign_out_button.visible = _mode == Mode.ACCOUNT
 
-	if signed_in:
-		subtitle.text = "Signed in as %s" % Supabase.email()
-		sign_out_button.grab_focus()
-	else:
-		subtitle.text = "Sign in to post to the global board"
-		email_edit.grab_focus()
+	match _mode:
+		Mode.ACCOUNT:
+			var badge := "verified" if Supabase.email_verified() else "not verified"
+			subtitle.text = "%s\n%s" % [Supabase.email(), badge]
+			sign_out_button.grab_focus()
+		Mode.VERIFY:
+			subtitle.text = "Almost there"
+			code_label.text = "Enter the 6-digit code sent to %s" % Supabase.pending_email
+			code_edit.text = ""
+			code_edit.grab_focus()
+		_:
+			subtitle.text = "Sign in to post to the global board"
+			email_edit.grab_focus()
 
 
 func _say(text: String, is_error: bool) -> void:
@@ -51,31 +92,67 @@ func _say(text: String, is_error: bool) -> void:
 ## Block the buttons while a request is in flight, so an impatient player cannot
 ## fire three sign-ups by mashing the button.
 func _set_busy(busy: bool) -> void:
-	sign_in_button.disabled = busy
-	sign_up_button.disabled = busy
-	sign_out_button.disabled = busy
-	back_button.disabled = busy
+	for button: Button in [sign_in_button, sign_up_button, verify_button,
+			resend_button, cancel_verify_button, sign_out_button, back_button]:
+		button.disabled = busy
 
 
-func _credentials() -> Array:
-	return [email_edit.text.strip_edges(), password_edit.text]
+## Why this password is unacceptable, or "" if it is fine.
+##
+## Reported as one specific complaint rather than restating the whole rule, so
+## the player can see which part they missed.
+static func password_problem(password: String) -> String:
+	if password.length() < MIN_PASSWORD_LENGTH:
+		return "password needs at least %d characters" % MIN_PASSWORD_LENGTH
+
+	var has_lower := false
+	var has_upper := false
+	var has_digit := false
+	var has_symbol := false
+	for character in password:
+		var code := character.unicode_at(0)
+		if character.to_lower() != character.to_upper():
+			# A cased letter: which case decides.
+			if character == character.to_lower():
+				has_lower = true
+			else:
+				has_upper = true
+		elif code >= 48 and code <= 57:
+			has_digit = true
+		elif code > 32:
+			# Anything printable that is neither a letter nor a digit.
+			has_symbol = true
+
+	if not has_lower:
+		return "password needs a lowercase letter"
+	if not has_upper:
+		return "password needs a capital letter"
+	if not has_digit:
+		return "password needs a number"
+	if not has_symbol:
+		return "password needs a symbol, such as !"
+	return ""
 
 
 func _validate(account_email: String, password: String) -> String:
 	if account_email.is_empty() or not account_email.contains("@"):
 		return "that does not look like an email address"
-	# Matches Supabase's own minimum, so the server is not the one to say no.
-	if password.length() < 6:
-		return "password needs at least 6 characters"
-	return ""
+	return password_problem(password)
 
 
 func _attempt(creating: bool) -> void:
-	var pair := _credentials()
-	var account_email: String = pair[0]
-	var password: String = pair[1]
+	var account_email := email_edit.text.strip_edges()
+	var password := password_edit.text
 
-	var problem := _validate(account_email, password)
+	# Only a new password has to satisfy the policy. Demanding it on sign-in
+	# would lock out anyone who registered under an older, looser rule.
+	var problem := ""
+	if account_email.is_empty() or not account_email.contains("@"):
+		problem = "that does not look like an email address"
+	elif creating:
+		problem = password_problem(password)
+	elif password.is_empty():
+		problem = "enter your password"
 	if not problem.is_empty():
 		_say(problem, true)
 		return
@@ -85,26 +162,28 @@ func _attempt(creating: bool) -> void:
 	# Written as an if rather than a ternary: `await (a() if c else b())` puts
 	# the await on the ternary's result, so GDScript rejects it -- both branches
 	# would have been called without one.
-	var error: String = ""
+	var error := ""
 	if creating:
 		error = await Supabase.sign_up(account_email, password)
 	else:
 		error = await Supabase.sign_in(account_email, password)
 	_set_busy(false)
 
-	if not error.is_empty():
-		_say(error, true)
-		return
-
 	# Never keep the password around once it has been used.
 	password_edit.text = ""
+
+	if not error.is_empty():
+		_say(error, true)
+		# sign_in sets pending_email when the account exists but is unconfirmed,
+		# which turns a refusal into the code screen.
+		if not Supabase.pending_email.is_empty():
+			_refresh()
+		return
 
 	if Supabase.is_signed_in():
 		_say("Signed in.", false)
 	else:
-		# Sign-up succeeded but returned no session, which means the project has
-		# email confirmation switched on.
-		_say("Check your email to confirm, then sign in.", false)
+		_say("We emailed you a code.", false)
 	_refresh()
 
 
@@ -121,6 +200,53 @@ func _on_sign_up_button_pressed() -> void:
 ## Enter in the password field signs in, which is what it should do.
 func _on_password_edit_text_submitted(_text: String) -> void:
 	_attempt(false)
+
+
+func _submit_code() -> void:
+	var code := code_edit.text.strip_edges()
+	if code.length() < 6:
+		_say("the code is 6 digits", true)
+		return
+
+	_set_busy(true)
+	_say("Checking...", false)
+	var error := await Supabase.verify_email_code(Supabase.pending_email, code)
+	_set_busy(false)
+
+	if not error.is_empty():
+		_say(error, true)
+		code_edit.text = ""
+		code_edit.grab_focus()
+		return
+
+	_say("Email verified.", false)
+	_refresh()
+
+
+func _on_verify_button_pressed() -> void:
+	_submit_code()
+
+
+func _on_code_edit_text_submitted(_text: String) -> void:
+	_submit_code()
+
+
+func _on_resend_button_pressed() -> void:
+	_set_busy(true)
+	_say("Sending...", false)
+	var error := await Supabase.resend_verification(Supabase.pending_email)
+	_set_busy(false)
+	if error.is_empty():
+		_say("Sent. Check your email again.", false)
+	else:
+		_say(error, true)
+
+
+## Abandon a half-finished sign-up and start over with another address.
+func _on_cancel_verify_button_pressed() -> void:
+	Supabase.pending_email = ""
+	message_label.hide()
+	_refresh()
 
 
 func _on_sign_out_button_pressed() -> void:

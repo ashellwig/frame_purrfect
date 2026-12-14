@@ -65,7 +65,7 @@ func _ready() -> void:
 	# the screen is where the interesting mistakes live.
 	var stamp := str(Time.get_unix_time_from_system()).replace(".", "")
 	var crypto := Crypto.new()
-	var password := Marshalls.raw_to_base64(crypto.generate_random_bytes(18))
+	var password := "Aa1!%s" % Marshalls.raw_to_base64(crypto.generate_random_bytes(18))
 
 	var auth: Node = await _open("res://auth_screen.tscn")
 	auth.get_node("%EmailEdit").text = "not-an-email"
@@ -75,22 +75,37 @@ func _ready() -> void:
 			str(auth.get_node("%MessageLabel").text).contains("email address"), true)
 
 	auth.get_node("%EmailEdit").text = "flow+%s@example.test" % stamp
-	auth.get_node("%PasswordEdit").text = "short"
+	auth.get_node("%PasswordEdit").text = "alllowercase"
 	await auth._attempt(true)
-	_check("short password refused",
-			str(auth.get_node("%MessageLabel").text).contains("6 characters"), true)
+	_check("password policy refused before any request",
+			str(auth.get_node("%MessageLabel").text).contains("capital letter"), true)
 
 	auth.get_node("%PasswordEdit").text = password
 	await auth._attempt(true)
-	_check("account created from the screen", Supabase.is_signed_in(), true)
+	_check("sign-up leaves the screen awaiting a code",
+			auth.get_node("%VerifyBox").visible, true)
+	_check("credential fields are put away",
+			auth.get_node("%CredentialsBox").visible, false)
 	_check("password field cleared after use",
 			auth.get_node("%PasswordEdit").text, "")
+
+	var mail := MailpitProbe.new(self)
+	var code := await mail.code_for("flow+%s@example.test" % stamp)
+	auth.get_node("%CodeEdit").text = code
+	await auth._submit_code()
+	_check("verified from the screen", Supabase.email_verified(), true)
 	_check("sign-out button appears", auth.get_node("%SignOutButton").visible, true)
 	await _close(auth)
 
 	var menu2: Node = await _open("res://start_menu.tscn")
-	_check("account button switches to Account",
-			menu2.get_node("%AccountButton").text, "Account")
+	# Verified means there is nothing left to do on the account screen, so the
+	# button goes away entirely and sign-out moves onto the menu.
+	_check("account button hidden once verified",
+			menu2.get_node("%AccountButton").visible, false)
+	_check("sign out offered on the menu",
+			menu2.get_node("%SignOutButton").visible, true)
+	_check("menu shows the verified badge",
+			str(menu2.get_node("%AccountStatus").text).contains("[verified]"), true)
 	await _close(menu2)
 
 	# ------------------------------------------------ finish a plausible run

@@ -27,15 +27,18 @@ func _ready() -> void:
 	var stamp := str(Time.get_unix_time_from_system()).replace(".", "")
 	var test_email := "runner+%s@example.test" % stamp
 	var crypto := Crypto.new()
-	var test_password := Marshalls.raw_to_base64(crypto.generate_random_bytes(18))
+	var test_password := "Aa1!%s" % Marshalls.raw_to_base64(crypto.generate_random_bytes(18))
 
 	# -------------------------------------------------- signed out means locked out
 	var denied: Dictionary = await api.select_rows("runs?select=*")
 	_check("signed out cannot read the board", denied["ok"], false)
 
-	# -------------------------------------------------- sign up
-	var signup_error: String = await api.sign_up(test_email, test_password)
-	_check("sign up succeeds", signup_error, "")
+	# -------------------------------------------------- sign up and verify
+	# Confirmations are on, so signing up alone leaves you signed out. The probe
+	# reads the emailed code out of Mailpit, exactly as a player would retype it.
+	var mail := MailpitProbe.new(self)
+	var signup_error: String = await mail.register_verified(test_email, test_password)
+	_check("sign up and verify succeeds", signup_error, "")
 	_check("signed in after sign up", api.is_signed_in(), true)
 	_check("email remembered", api.email(), test_email)
 
@@ -68,7 +71,7 @@ func _ready() -> void:
 	# From a FRESH account. Submitting this from the account above would hit
 	# the 10s rate limit first and prove nothing about the validation itself.
 	await api.sign_out()
-	var second_error: String = await api.sign_up(
+	var second_error: String = await mail.register_verified(
 			"runner+%s-b@example.test" % stamp, test_password)
 	_check("second account created", second_error, "")
 
