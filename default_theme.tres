@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=5 format=3 uid="uid://d20vsqtstaylt"]
+[gd_resource type="Theme" load_steps=7 format=3 uid="uid://d20vsqtstaylt"]
 
 ; Buttons sit on near-black backgrounds (the level-completed overlay is black at
 ; 75%), so the unfocused state needs its own visible panel and light text --
@@ -54,6 +54,30 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(1, 0.819608, 0.4, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_edit_normal"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+bg_color = Color(0.070588, 0.070588, 0.094118, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.439216, 0.439216, 0.498039, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_edit_focus"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+bg_color = Color(0.070588, 0.070588, 0.094118, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.819608, 0.4, 1)
+
 [resource]
 Button/colors/font_color = Color(0.792157, 0.792157, 0.819608, 1)
 Button/colors/font_disabled_color = Color(0.439216, 0.439216, 0.470588, 1)
@@ -65,5 +89,13 @@ Button/styles/focus = SubResource("StyleBoxFlat_button_focus")
 Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
 Button/styles/normal = SubResource("StyleBoxFlat_button_normal")
 Button/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+LineEdit/colors/caret_color = Color(1, 0.819608, 0.4, 1)
+LineEdit/colors/font_color = Color(1, 1, 1, 1)
+LineEdit/colors/font_placeholder_color = Color(0.439216, 0.439216, 0.470588, 1)
+LineEdit/colors/font_selected_color = Color(0, 0, 0, 1)
+LineEdit/colors/selection_color = Color(1, 0.819608, 0.4, 1)
+LineEdit/font_sizes/font_size = 8
+LineEdit/styles/focus = SubResource("StyleBoxFlat_edit_focus")
+LineEdit/styles/normal = SubResource("StyleBoxFlat_edit_normal")
 HBoxContainer/constants/separation = 6
 VBoxContainer/constants/separation = 6

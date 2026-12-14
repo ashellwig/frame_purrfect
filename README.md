@@ -73,6 +73,27 @@ Both scripts share `tools/pixelart.py` for the palette and raster helpers, so
 the cat, the fish and the heart stay a matched set — white fill, black
 outline, no anti-aliasing.
 
+### Runs and the Leaderboard
+
+A *run* is one playthrough of every level. `RunState` (autoload) holds the
+per-level times and fish counts and is reset by **Start Game**; the completion
+screen reads it, asks for a name, and hands the result to `Leaderboard`
+(autoload), which ranks by total time.
+
+Entries are stored as JSON at `user://leaderboard.json` — per-machine, with no
+account behind it. **When sign-in via Google/Apple/Facebook lands, that is the
+seam to replace:** keep `Leaderboard.entries()` and `Leaderboard.submit()` and
+swap the file for a request. A `SCHEMA_VERSION` is written alongside the
+entries so a migration can tell old local files apart, and the loader tolerates
+a truncated or hand-edited file rather than taking the game down.
+
+Pickups are **not** freed when collected — `collectible.gd` hides them and
+disables monitoring, and `world.gd` hands them all back when the player dies.
+Dying sends you to the start of the level, so without that you could gather
+three of four fish, die, and finish the level by grabbing one fish from the
+spawn point. `world.gd` owns the counting and the win condition; the pickups
+only report that they were touched.
+
 ## Contributing
 
 I welcome any assistance in developing this game, particularly because this is

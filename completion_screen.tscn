@@ -1,8 +1,9 @@
-[gd_scene format=3 uid="uid://d0h62i8liguvr"]
+[gd_scene load_steps=2 format=3 uid="uid://d0h62i8liguvr"]
 
-[ext_resource type="Script" uid="uid://ckgs0icp480ea" path="res://completion_screen.gd" id="1_exnhb"]
+[ext_resource type="Script" path="res://completion_screen.gd" id="1_exnhb"]
 
-[node name="CompletionScreen" type="CenterContainer" unique_id=1780807866]
+[node name="CompletionScreen" type="Control" unique_id=1780807866]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -10,17 +11,86 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_exnhb")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=766343002]
-layout_mode = 2
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="Label" type="Label" parent="VBoxContainer" unique_id=2054678181]
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=766343002]
 layout_mode = 2
-text = "Completed"
+theme_override_constants/separation = 4
+
+[node name="Label" type="Label" parent="CenterContainer/VBoxContainer" unique_id=2054678181]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Run Complete"
 horizontal_alignment = 1
 
-[node name="MenuButton" type="Button" parent="VBoxContainer" unique_id=2047577125]
+[node name="TotalLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Return to Main Menu"
+theme_override_font_sizes/font_size = 8
+text = "Total  0.00s"
+horizontal_alignment = 1
 
-[connection signal="pressed" from="VBoxContainer/MenuButton" to="." method="_on_menu_button_pressed"]
+[node name="SplitsLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+
+[node name="NamePrompt" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="PromptLabel" type="Label" parent="CenterContainer/VBoxContainer/NamePrompt"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Name for the leaderboard"
+horizontal_alignment = 1
+
+[node name="NameEdit" type="LineEdit" parent="CenterContainer/VBoxContainer/NamePrompt"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+placeholder_text = "Anonymous"
+alignment = 1
+caret_blink = true
+
+[node name="SubmitButton" type="Button" parent="CenterContainer/VBoxContainer/NamePrompt"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Save Run"
+
+[node name="ResultLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+
+[node name="HBoxContainer" type="HBoxContainer" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+alignment = 1
+
+[node name="LeaderboardButton" type="Button" parent="CenterContainer/VBoxContainer/HBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Leaderboard"
+
+[node name="MenuButton" type="Button" parent="CenterContainer/VBoxContainer/HBoxContainer" unique_id=2047577125]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Main Menu"
+
+[connection signal="pressed" from="CenterContainer/VBoxContainer/NamePrompt/SubmitButton" to="." method="_on_submit_button_pressed"]
+[connection signal="text_submitted" from="CenterContainer/VBoxContainer/NamePrompt/NameEdit" to="." method="_on_name_edit_text_submitted"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/HBoxContainer/LeaderboardButton" to="." method="_on_leaderboard_button_pressed"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/HBoxContainer/MenuButton" to="." method="_on_menu_button_pressed"]

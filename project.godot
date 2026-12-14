@@ -20,7 +20,8 @@ config/icon="res://icon.svg"
 
 Events="*res://events.gd"
 LevelTransition="*res://level_transition.tscn"
-LevelCompletionTimes="*res://level_completion_times.gd"
+RunState="*res://run_state.gd"
+Leaderboard="*res://leaderboard.gd"
 
 [debug]
 
@@ -28,10 +29,10 @@ gdscript/warnings/untyped_declaration=1
 
 [display]
 
-window/size/viewport_width=320
-window/size/viewport_height=180
-window/size/window_width_override=1280
-window/size/window_height_override=720
+window/size/viewport_width=384
+window/size/viewport_height=216
+window/size/window_width_override=1536
+window/size/window_height_override=864
 window/stretch/mode="canvas_items"
 
 [dotnet]
@@ -531,6 +532,7 @@ jump={
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

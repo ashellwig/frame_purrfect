@@ -94,3 +94,5 @@ func _update_animation(input_axis: float) -> void:
 ## Detects a player's collision with hazards.
 func _on_hazard_detector_area_entered(_area: Area2D) -> void:
 	global_position = starting_position
+	velocity = Vector2.ZERO
+	Events.player_died.emit()

@@ -68,6 +68,62 @@ TORSO = """\
 .....WWWWWWWWWWWWWWW....\
 """
 
+# The airborne poses are whole hand-drawn frames rather than the standing torso
+# with shorter legs. Reusing the torso is what made the cat look like it was
+# levitating: the silhouette never changed, so only the legs moved.
+#
+# What sells a leap is the body axis tilting off horizontal. Stretching it and
+# splaying the limbs was not enough on its own -- the pose still read as a
+# static jump. Here the spine climbs from the rump at the lower left to the
+# chest at the upper right, the limbs are thrown fore and aft along that axis,
+# and the tail whips out behind.
+RISE = """\
+........................
+..................W..W..
+.................WW.WW..
+.................WWWWW..
+...WW...........WWWWWWW.
+.WWW............WWWW#WWW
+.WW.............WWWWWWW#
+..WW...........WWWWWWWW.
+...WW.......WWWWWWW.....
+....WW...WWWWWWWWWW.....
+......WWWWWWWWWWWWW.....
+....WWWWWWWWWWWWWgg.....
+....WWWWWWWWWWW...gWW...
+....WWWWWWWW.......gWW..
+....WggWW............WW.
+...WWg..................
+..WWg...................
+.WW.....................
+........................
+........................\
+"""
+
+# Braced to land: body level, all four legs reaching down, tail up.
+FALL = """\
+........................
+........................
+...WW...................
+..WWW.............W..W..
+..WW.............WW.WW..
+..WW.............WWWWW..
+...WW...........WWWWWWW.
+....WWW.........WWWW#WWW
+....WWWWWWW.....WWWWWWW#
+....WWWWWWWWWWW..WWWWWW.
+....WWWWWWWWWWWWWWWWWW..
+....WWWWWWWWWWWWWW......
+......ggWWWWWWWWWW......
+....WWg....WWWWWgg......
+...WW..........WWgWW....
+..................gWW...
+...................WW...
+........................
+........................
+........................\
+"""
+
 # Each leg is (hip_x, phase_offset). Hind pair on the left, front pair on the
 # right; a trot moves the near front leg with the far hind leg, so those share
 # a phase.
@@ -162,6 +218,14 @@ def frame(torso: str, poses: list[dict], torso_dy: int = 0) -> list[list[str]]:
     return cells
 
 
+def full_frame(grid: str) -> list[list[str]]:
+    """Parse a whole hand-drawn 24x20 pose, legs included."""
+    cells = parse(grid)
+    if len(cells) != FRAME_H:
+        raise ValueError(f"frame is {len(cells)} tall, expected {FRAME_H}")
+    return cells
+
+
 def to_image(cells: list[list[str]]) -> Image.Image:
     img = Image.new("RGBA", (FRAME_W, FRAME_H), (0, 0, 0, 0))
     px = img.load()
@@ -179,24 +243,7 @@ def build_frames() -> dict[str, list[Image.Image]]:
 
     run = [to_image(frame(TORSO, cycle_poses(i / 6.0 * 2 * math.pi))) for i in range(6)]
 
-    # Jump: front legs reaching forward on the way up, all four spread on the
-    # way down, so the player can read their vertical direction at a glance.
-    rise = [
-        {"hip": 9, "far": True, "swing": -2, "lift": 2},
-        {"hip": 5, "far": False, "swing": -2, "lift": 2},
-        {"hip": 14, "far": True, "swing": 2, "lift": 2},
-        {"hip": 17, "far": False, "swing": 2, "lift": 2},
-    ]
-    fall = [
-        {"hip": 9, "far": True, "swing": -2, "lift": 1},
-        {"hip": 5, "far": False, "swing": -3, "lift": 0},
-        {"hip": 14, "far": True, "swing": 2, "lift": 1},
-        {"hip": 17, "far": False, "swing": 3, "lift": 0},
-    ]
-    jump = [
-        to_image(frame(TORSO, rise)),
-        to_image(frame(TORSO, fall)),
-    ]
+    jump = [to_image(full_frame(RISE)), to_image(full_frame(FALL))]
 
     return {"idle": idle, "run": run, "jump": jump}
 

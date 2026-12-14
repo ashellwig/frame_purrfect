@@ -14,9 +14,9 @@ Each map uses one tile per character:
     v  heart    (collect-them-all goal, "Hearts" group)
     P  player spawn, standing on the tile below
 
-A level must use only one collectible type: both fish.gd and heart.gd end the
-level when the last member of *their own* group is picked up, so mixing the two
-would let a level finish early.
+Mixing fish and hearts in one level is rejected as a style rule, not a
+correctness one: world.gd counts everything in the "Collectibles" group and
+ends the level when all of them are gathered, whatever kind they are.
 
 MOVEMENT NOTES
 --------------
