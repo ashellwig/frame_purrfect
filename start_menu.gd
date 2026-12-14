@@ -5,6 +5,9 @@ extends CenterContainer
 
 
 func _ready() -> void:
+	# Reached from the leaderboard or completion screen via fade_to_black, which
+	# leaves the overlay opaque; without this the menu sits behind black.
+	LevelTransition.fade_from_black()
 	start_game_button.grab_focus()
 
 
@@ -15,7 +18,6 @@ func _on_start_game_button_pressed() -> void:
 	RunState.begin_run()
 	await LevelTransition.fade_to_black()
 	get_tree().change_scene_to_file("res://level_one.tscn")
-	LevelTransition.fade_from_black()
 
 
 ## Show the leaderboard on pressing the "LeaderboardButton".

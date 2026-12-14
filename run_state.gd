@@ -28,12 +28,17 @@ func finish_level(seconds: float, collectibles: int) -> void:
 	level_collectibles.append(collectibles)
 
 
-## Undo the most recent finish_level, for when the player retries that level.
-func discard_last_level() -> void:
-	if not level_times.is_empty():
-		level_times.remove_at(level_times.size() - 1)
-	if not level_collectibles.is_empty():
-		level_collectibles.remove_at(level_collectibles.size() - 1)
+## Drop every split past the first `count` levels.
+##
+## Each level calls this on load with its own position, which makes the run
+## self-correcting: replaying level three, however you got there, discards the
+## splits for three and anything after it.
+func rewind_to(count: int) -> void:
+	var keep: int = maxi(count, 0)
+	if level_times.size() > keep:
+		level_times.resize(keep)
+	if level_collectibles.size() > keep:
+		level_collectibles.resize(keep)
 
 
 ## Total seconds across every level completed so far.

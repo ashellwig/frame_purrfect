@@ -3,6 +3,21 @@ extends Node2D
 
 @export var next_level: PackedScene
 
+## 1-based position in the run. Each level trims RunState back to
+## `level_number - 1` splits on load, so replaying a level -- whether from the
+## Retry button or from a checkpoint bounce -- never leaves a stale split
+## behind.
+@export var level_number: int = 1
+
+## Where a death sends the player. Empty means respawn in place at the level's
+## own start, which is the behaviour for the early levels. The late levels set
+## this to level three, so failing there costs you the whole hard stretch.
+##
+## A path rather than a PackedScene on purpose: level three already points at
+## level four through `next_level`, and an ext_resource pointing back would be
+## a cycle Godot cannot resolve -- it drops one side and leaves a null.
+@export_file("*.tscn") var death_restarts_at: String = ""
+
 
 var level_time: float = 0.0
 var start_level_msec: float = 0.0
@@ -10,6 +25,7 @@ var start_level_msec: float = 0.0
 var _collectibles: Array[Collectible] = []
 
 @onready var level_completed: ColorRect = $CanvasLayer/LevelCompleted
+@onready var pause_screen: ColorRect = $CanvasLayer/PauseScreen
 @onready var start_in: ColorRect = %StartIn
 @onready var start_in_label: Label = %StartInLabel
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
@@ -19,6 +35,8 @@ var _collectibles: Array[Collectible] = []
 
 
 func _ready() -> void:
+	RunState.rewind_to(level_number - 1)
+
 	if not next_level is PackedScene:
 		level_completed.next_level_button.text = "Complete"
 		next_level = load("res://completion_screen.tscn")
@@ -77,17 +95,27 @@ func _on_collectible_collected() -> void:
 ## Hand every pickup back, so a death really does restart the level. Without
 ## this you could gather all but one fish, die, and then finish by grabbing a
 ## single fish from the spawn point.
+##
+## Levels that set `death_restarts_at` send the player to that level instead;
+## the destination trims RunState itself via its own `level_number`.
 func _on_player_died() -> void:
+	if not death_restarts_at.is_empty():
+		_restart_at_checkpoint.call_deferred()
+		return
+
 	for item: Collectible in _collectibles:
 		item.restore()
 	_update_counters()
 
 
+func _restart_at_checkpoint() -> void:
+	await LevelTransition.fade_to_black()
+	get_tree().paused = false
+	get_tree().change_scene_to_file(death_restarts_at)
+
+
 ## Reloads the current level.
 func retry() -> void:
-	# This level was already recorded when it completed; drop that split so
-	# the replay does not add a second one for the same level.
-	RunState.discard_last_level()
 	await LevelTransition.fade_to_black()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
@@ -120,3 +148,10 @@ func _on_level_completed_retry() -> void:
 ## Go to next level on selection of the "NextLevelButton".
 func _on_level_completed_next_level() -> void:
 	go_to_next_level()
+
+
+## Leave the level for the main menu on the pause screen's "Main Menu" button.
+func _on_pause_screen_exit_to_menu() -> void:
+	pause_screen.resume()
+	await LevelTransition.fade_to_black()
+	get_tree().change_scene_to_file("res://start_menu.tscn")

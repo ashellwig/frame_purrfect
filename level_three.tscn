@@ -7,6 +7,7 @@
 
 [node name="LevelThree" instance=ExtResource("1_world")]
 next_level = ExtResource("2_next")
+level_number = 3
 
 [node name="Cat" parent="." index="0"]
 position = Vector2(24, 112)

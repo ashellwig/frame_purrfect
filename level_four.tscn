@@ -7,6 +7,8 @@
 
 [node name="LevelFour" instance=ExtResource("1_world")]
 next_level = ExtResource("2_next")
+level_number = 4
+death_restarts_at = "res://level_three.tscn"
 
 [node name="Cat" parent="." index="0"]
 position = Vector2(40, 304)

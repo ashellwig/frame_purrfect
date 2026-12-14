@@ -73,6 +73,27 @@ Both scripts share `tools/pixelart.py` for the palette and raster helpers, so
 the cat, the fish and the heart stay a matched set — white fill, black
 outline, no anti-aliasing.
 
+### Controls and Flow
+
+Escape pauses, with Resume and Main Menu. The pause overlay runs with
+`process_mode = ALWAYS` so it still receives input while the tree is paused --
+`world.gd` cannot own that itself, because its children inherit its process mode
+and the cat would keep moving. It refuses to open when the tree is *already*
+paused, which is how it stays out of the way of the countdown and the
+level-completed screen without needing to know about either.
+
+Level three is a checkpoint. Levels one to three respawn you in place on death;
+levels four and five set `death_restarts_at` and send you back to level three,
+so failing late costs the whole hard stretch. Each level also calls
+`RunState.rewind_to(level_number - 1)` as it loads, which makes the run
+self-correcting -- replaying a level, whether via Retry or a checkpoint bounce,
+never leaves a stale split behind.
+
+`death_restarts_at` is a scene *path*, not a `PackedScene`. Level three already
+points at level four through `next_level`, so an `ext_resource` pointing back
+would be a cycle Godot cannot resolve: it drops one side and silently leaves a
+null behind.
+
 ### Runs and the Leaderboard
 
 A *run* is one playthrough of every level. `RunState` (autoload) holds the

@@ -8,6 +8,7 @@
 
 [node name="LevelOne" unique_id=672566255 instance=ExtResource("1_eck3n")]
 next_level = ExtResource("2_l6eyr")
+level_number = 1
 
 [node name="Cat" parent="." index="0"]
 position = Vector2(24, 112)

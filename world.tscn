@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://i0lc8hayn6gr" path="res://cat.tscn" id="2_036b0"]
 [ext_resource type="PackedScene" uid="uid://ceubtmkas0vwp" path="res://level_completed.tscn" id="5_036b0"]
 [ext_resource type="PackedScene" uid="uid://csjha4u7af6ul" path="res://level_tile_map.tscn" id="6_dwbse"]
+[ext_resource type="PackedScene" path="res://pause_screen.tscn" id="7_pause"]
 
 [sub_resource type="Animation" id="Animation_036b0"]
 length = 0.001
@@ -50,6 +51,9 @@ script = ExtResource("1_f3sb7")
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1271643670]
 
 [node name="LevelCompleted" parent="CanvasLayer" unique_id=1003092300 instance=ExtResource("5_036b0")]
+visible = false
+
+[node name="PauseScreen" parent="CanvasLayer" instance=ExtResource("7_pause")]
 visible = false
 
 [node name="StartIn" type="ColorRect" parent="CanvasLayer" unique_id=1833331752]
@@ -122,3 +126,4 @@ libraries/ = SubResource("AnimationLibrary_dwbse")
 
 [connection signal="next_level" from="CanvasLayer/LevelCompleted" to="." method="_on_level_completed_next_level"]
 [connection signal="retry" from="CanvasLayer/LevelCompleted" to="." method="_on_level_completed_retry"]
+[connection signal="exit_to_menu" from="CanvasLayer/PauseScreen" to="." method="_on_pause_screen_exit_to_menu"]

@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" uid="uid://da4utg16yjkdd" path="res://fish.tscn" id="4_fish"]
 
 [node name="LevelFive" instance=ExtResource("1_world")]
+level_number = 5
+death_restarts_at = "res://level_three.tscn"
 
 [node name="Cat" parent="." index="0"]
 position = Vector2(24, 112)

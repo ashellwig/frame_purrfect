@@ -145,18 +145,24 @@ LEVELS = [
         "root": "LevelThree",
         "map": LEVEL_THREE,
         "next_level": "res://level_four.tscn",
+        "level_number": 3,
     },
     {
         "file": "level_four.tscn",
         "root": "LevelFour",
         "map": LEVEL_FOUR,
         "next_level": "res://level_five.tscn",
+        "level_number": 4,
+        # Level three is the checkpoint: failing past it costs the whole stretch.
+        "death_restarts_at": "res://level_three.tscn",
     },
     {
         "file": "level_five.tscn",
         "root": "LevelFive",
         "map": LEVEL_FIVE,
         "next_level": None,  # world.gd falls through to the completion screen
+        "level_number": 5,
+        "death_restarts_at": "res://level_three.tscn",
     },
 ]
 
@@ -302,9 +308,12 @@ def validate(name: str, level: dict) -> list[str]:
     return []
 
 
-def build_scene(level: dict, root_name: str, next_level: str | None, table) -> str:
+def build_scene(level: dict, spec: dict, table) -> str:
     solid = level["solid"]
     cells = {cell: (0, *pick_tile(table, solid, cell), 0) for cell in solid}
+
+    next_level: str | None = spec.get("next_level")
+    checkpoint: str | None = spec.get("death_restarts_at")
 
     ext: list[str] = [
         f'[ext_resource type="PackedScene" uid="{WORLD_UID}" path="res://world.tscn" id="1_world"]'
@@ -331,10 +340,14 @@ def build_scene(level: dict, root_name: str, next_level: str | None, table) -> s
     spawn_pos = (sx * TILE_SIZE + TILE_SIZE // 2, (sy + 1) * TILE_SIZE)
 
     nodes: list[str] = [
-        f'[node name="{root_name}" instance=ExtResource("1_world")]',
+        f'[node name="{spec["root"]}" instance=ExtResource("1_world")]',
     ]
     if next_level:
         nodes.append('next_level = ExtResource("2_next")')
+    nodes.append(f'level_number = {spec["level_number"]}')
+    if checkpoint:
+        # A path, not an ext_resource: see world.gd's death_restarts_at note.
+        nodes.append(f'death_restarts_at = "{checkpoint}"')
     nodes.append("")
     nodes.append('[node name="Cat" parent="." index="0"]')
     nodes.append(f"position = Vector2({spawn_pos[0]}, {spawn_pos[1]})")
@@ -374,7 +387,7 @@ def main() -> int:
     for spec in LEVELS:
         level = parse_map(spec["map"])
         all_warnings += validate(spec["file"], level)
-        scene = build_scene(level, spec["root"], spec["next_level"], table)
+        scene = build_scene(level, spec, table)
         (ROOT / spec["file"]).write_text(scene)
         print(
             f"wrote {spec['file']}: "
