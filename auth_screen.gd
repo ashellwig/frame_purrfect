@@ -31,6 +31,7 @@ const MIN_PASSWORD_LENGTH := 8
 @onready var password_edit: LineEdit = %PasswordEdit
 @onready var sign_in_button: Button = %SignInButton
 @onready var sign_up_button: Button = %SignUpButton
+@onready var google_button: Button = %GoogleButton
 @onready var verify_box: VBoxContainer = %VerifyBox
 @onready var code_label: Label = %CodeLabel
 @onready var code_edit: LineEdit = %CodeEdit
@@ -107,8 +108,9 @@ func _say(text: String, is_error: bool) -> void:
 ## Block the buttons while a request is in flight, so an impatient player cannot
 ## fire three sign-ups by mashing the button.
 func _set_busy(busy: bool) -> void:
-	for button: Button in [sign_in_button, sign_up_button, verify_button,
-			resend_button, cancel_verify_button, sign_out_button, back_button]:
+	for button: Button in [sign_in_button, sign_up_button, google_button,
+			verify_button, resend_button, cancel_verify_button, sign_out_button,
+			back_button]:
 		button.disabled = busy
 
 
@@ -215,6 +217,34 @@ func _on_sign_up_button_pressed() -> void:
 ## Enter in the password field signs in, which is what it should do.
 func _on_password_edit_text_submitted(_text: String) -> void:
 	_attempt(false)
+
+
+## Hand the player off to Google and wait for them to come back.
+##
+## This can sit here for minutes -- a Google password, possibly a code from a
+## phone -- so the buttons stay disabled and the message says where they are
+## meant to be looking. Google signing in and Google signing up are the same
+## action: the provider vouches for the address, so there is nothing to confirm
+## and no second button to offer.
+func _on_google_button_pressed() -> void:
+	_set_busy(true)
+	_say("Opening Google in your browser. Come back here when you are done.", false)
+
+	var error := await Supabase.sign_in_with_google()
+	_set_busy(false)
+
+	if not error.is_empty():
+		_say(_friendlier(error), true)
+		return
+	_say("Signed in as %s." % Supabase.email(), false)
+	_refresh()
+
+
+## Rewrite the server's phrasing where it would only puzzle a player.
+static func _friendlier(error: String) -> String:
+	if error.to_lower().contains("provider is not enabled"):
+		return "Google sign-in is not set up on this backend yet."
+	return error
 
 
 func _submit_code() -> void:

@@ -31,6 +31,13 @@ func _ready() -> void:
 
 	await Supabase.sign_out()
 
+	# `Settings.coat` persists to user://settings.json through its setter, so
+	# every assignment below edits the developer's own saved choice. Put it back
+	# at the end: without this the suite leaves the coat on whatever it last
+	# asserted, which is how a promo screenshot came out tortoiseshell after a
+	# test run even though the saved setting had been orange tabby.
+	var coat_before := Settings.coat
+
 	# ------------------------------------------------ signed out: coat only
 	Settings.coat = "orange_tabby"
 	var anon_screen: Node = await _open("res://profile_screen.tscn")
@@ -74,6 +81,23 @@ func _ready() -> void:
 	_check("email identity present", providers.has("email"), true)
 	_check("google not linked yet", providers.has("google"), false)
 
+	# A real link needs Google credentials, which a test cannot have. What *can*
+	# be checked is the part that would silently never work: that this endpoint
+	# exists on this GoTrue version, accepts an authenticated request, and reads
+	# the provider out of the query. The only thing left standing between here
+	# and a working link is Google itself being enabled, and the error says so in
+	# those words.
+	#
+	# Worth checking separately because a wrong path cannot be told apart from a
+	# missing token by hand -- the auth middleware answers 403 for both, so
+	# curling it proves nothing.
+	var link_attempt := await Supabase.link_provider("google")
+	_check("linking refuses only because Google is off, not because the route is wrong",
+			link_attempt.to_lower().contains("provider is not enabled"),
+			true)
+	if not link_attempt.to_lower().contains("provider is not enabled"):
+		print("        got instead: %s" % link_attempt)
+
 	# ------------------------------------------------ the screen adopts it
 	# The account's stored coat should win over whatever this machine had.
 	Settings.coat = "orange_tabby"
@@ -115,5 +139,10 @@ func _ready() -> void:
 	_check("address updated", Supabase.email(), moved)
 
 	await Supabase.sign_out()
+	# Hand the developer's own saved coat back, whatever the assertions did to it.
+	Settings.coat = coat_before
+	_check("the suite leaves the saved coat as it found it",
+			Settings.coat, coat_before)
+
 	print("RESULT %s" % ("PASS" if _fails == 0 else "FAIL (%d)" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)

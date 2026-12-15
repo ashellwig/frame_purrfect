@@ -5,9 +5,9 @@ extends Node
 ##   /Applications/Godot.app/Contents/MacOS/Godot --path . tests/promo_shots.tscn
 ##
 ## Writes PNGs to `user://promo_shots/`. The window is forced to an exact
-## integer multiple of the 384x216 native viewport and every capture is halved
+## integer multiple of the 960x540 native viewport and every capture is halved
 ## with nearest-neighbour only (never resampled), so the pixel art stays crisp:
-## a macOS HiDPI surface renders at 8x, which folds back to 4x exactly.
+## a macOS HiDPI surface renders at 2x the window, which folds back exactly.
 ##
 ## Nothing here is persisted. The signed-in session and the real local
 ## leaderboard are left alone -- the account fields and the leaderboard entries
@@ -15,8 +15,8 @@ extends Node
 ## no real email address ends up in a public screenshot.
 
 const OUT_DIR := "user://promo_shots"
-const NATIVE := Vector2i(384, 216)
-const SCALE := 4
+const NATIVE := Vector2i(960, 540)
+const SCALE := 2
 
 ## Stand-in runs for the leaderboard shot, held in memory only.
 const PROMO_RUNS: Array = [
@@ -28,16 +28,30 @@ const PROMO_RUNS: Array = [
 ]
 
 
+## The coat the website should show. Pinned rather than inherited, because
+## `Settings.coat` is a persisted developer preference: left to itself, whoever
+## shot the promos last decided which cat the site advertises. Two consecutive
+## shoots once produced a tabby and then a tortoiseshell, with no deliberate
+## change in between -- a test run had moved the saved setting.
+const PROMO_COAT := "orange_tabby"
+
+
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT_DIR)
 	get_window().size = NATIVE * SCALE
 	_go_offline()
 	_seed_leaderboard()
+
+	var coat_before := Settings.coat
+	Settings.coat = PROMO_COAT
 	await get_tree().process_frame
 
 	await _shoot_title()
 	await _shoot_gameplay()
 	await _shoot_leaderboard()
+
+	# Give the developer's own choice back, exactly as the suites do.
+	Settings.coat = coat_before
 
 	print("done -- ", ProjectSettings.globalize_path(OUT_DIR))
 	get_tree().quit()
@@ -77,13 +91,15 @@ func _shoot_title() -> void:
 
 ## Where to stand the cat for the gameplay shot, in level-four world pixels.
 ##
-## The cat carries the only Camera2D and it has no limits, so the framing is
-## decided entirely by where the cat is: at the spawn, half the screen is the
-## black outside the map. (11, 14) is the ledge halfway up the staircase, which
-## centres the camera inside the map both ways -- a heart one tile left, a spike
-## one tile right, and the rest of the climb above.
+## world.gd now clamps the camera to the map, so the framing no longer depends
+## only on the cat -- but the cat still decides which part of the map is on
+## screen. (11, 14) is the ledge halfway up the staircase: a heart one tile
+## left, a spike one tile right, and the rest of the climb above.
 const SHOT_TILE := Vector2i(11, 14)
-const TILE := 16
+
+## Tiles are 32 px since the resolution doubled. A stale value here does not
+## fail, it just stands the cat in the wrong place, which is harder to notice.
+const TILE := 32
 
 
 func _shoot_gameplay() -> void:

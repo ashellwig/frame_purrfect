@@ -16,6 +16,54 @@ Simply load the project in Godot and build the game. While there are plans to
 move away from GDScript to C#, at the current time the game is fully written
 in GDScript so no additional dependencies should be needed.
 
+### Exporting
+
+[`.github/workflows/build.yml`](.github/workflows/build.yml) exports Windows,
+macOS and Linux on every push to `main` and on every pull request, and attaches
+the three binaries to the run as artifacts. The presets live in
+[`export_presets.cfg`](export_presets.cfg), which is committed deliberately —
+CI reads them by name, so renaming a preset means renaming it in the workflow.
+
+CI uses **standard** Godot, not the `.mono` build the editor dependency above
+names. Nothing in the project compiles C# — the `[dotnet]` block in
+`project.godot` is a leftover assembly name — so the .NET runtime would be tens
+of megabytes of nothing in every download. To export by hand you need the
+matching standard editor and its export templates, since the `.mono` editor
+looks for templates under `4.8.stable.mono` and will not find the plain ones:
+
+```bash
+godot --headless --import && godot --headless --export-release "Linux"
+```
+
+Windows and macOS both cross-compile from Linux. Two things to know: the `.exe`
+keeps Godot's default icon, because writing one in needs `rcedit` and that would
+drag wine into CI; and the macOS `.app` is ad-hoc signed only, which is enough
+for Apple Silicon to run it but not enough to get past Gatekeeper without a
+right-click → Open.
+
+### Tests
+
+Every suite is a scene, not a `--script` run: `--script` does not register
+autoload identifiers, so anything naming `Supabase` or `Leaderboard` will not
+even parse there.
+
+```bash
+godot --headless res://tests/compile_all.tscn   # every script and scene loads
+godot --headless res://tests/e2e_oauth.tscn     # loopback listener and PKCE
+godot --headless res://tests/e2e_supabase.tscn  # auth, RLS, run submission
+godot --headless res://tests/e2e_flow.tscn      # menus and the board
+godot --headless res://tests/e2e_verify.tscn    # email codes, via Mailpit
+godot --headless res://tests/e2e_profile.tscn   # bio, coat, change of address
+./supabase/tests/run.sh                         # the SQL, in a throwaway Postgres
+```
+
+Run `compile_all` first. It is the only one that loads *every* script, including
+screens the main scene never reaches, and a scene whose script fails to parse
+does not fail loudly — it hangs until the timeout with no output at all.
+
+All but `compile_all` and `e2e_oauth`'s PKCE assertions need the local stack up
+(`supabase start`).
+
 ### Authoring Levels
 
 Levels one and two were drawn by hand in the editor. Levels three onward are

@@ -91,6 +91,18 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Create Account"
 
+[node name="OrLabel" type="Label" parent="CenterContainer/VBoxContainer/CredentialsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.45, 0.5, 1)
+theme_override_font_sizes/font_size = 16
+text = "or"
+horizontal_alignment = 1
+
+[node name="GoogleButton" type="Button" parent="CenterContainer/VBoxContainer/CredentialsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sign in with Google"
+
 [node name="VerifyBox" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -162,6 +174,7 @@ horizontal_alignment = 1
 [connection signal="pressed" from="CenterContainer/VBoxContainer/CredentialsBox/Buttons/SignInButton" to="." method="_on_sign_in_button_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/CredentialsBox/Buttons/SignUpButton" to="." method="_on_sign_up_button_pressed"]
 [connection signal="text_submitted" from="CenterContainer/VBoxContainer/CredentialsBox/PasswordEdit" to="." method="_on_password_edit_text_submitted"]
+[connection signal="pressed" from="CenterContainer/VBoxContainer/CredentialsBox/GoogleButton" to="." method="_on_google_button_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/VerifyBox/VerifyButtons/VerifyButton" to="." method="_on_verify_button_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/VerifyBox/VerifyButtons/ResendButton" to="." method="_on_resend_button_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/VerifyBox/CancelVerifyButton" to="." method="_on_cancel_verify_button_pressed"]

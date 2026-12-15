@@ -170,22 +170,18 @@ func _on_change_email_button_pressed() -> void:
 
 func _on_link_google_button_pressed() -> void:
 	_set_busy(true)
-	_say("Asking the server...", false)
-	var result: Dictionary = await Supabase.link_identity_url("google")
+	_say("Opening Google in your browser -- come back when you are done.", false)
+
+	var error := await Supabase.link_provider("google")
 	_set_busy(false)
 
-	if not bool(result["ok"]):
-		_say(str(result["error"]), true)
+	if not error.is_empty():
+		_say(error, true)
 		return
-	var url := str(result["url"])
-	if url.is_empty():
-		_say("the server did not return a consent URL", true)
-		return
-	# Opening the page is the easy half. Finishing the link needs the loopback
-	# listener that Google sign-in will bring, so say that rather than leaving
-	# the player watching a browser tab and wondering.
-	OS.shell_open(url)
-	_say("Opened Google in your browser. Finishing the link needs Google sign-in, which is not built yet.", false)
+	_say("Google linked.", false)
+	# The button's own label is what `_set_busy` reads to decide whether to keep
+	# it disabled, so refresh from the server rather than guessing.
+	_show_providers(await Supabase.identities())
 
 
 func _on_back_button_pressed() -> void:

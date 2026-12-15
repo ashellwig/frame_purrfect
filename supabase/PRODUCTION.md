@@ -89,11 +89,104 @@ email links and the in-game code screen will have nothing to accept.**
 | Setting | Value |
 | --- | --- |
 | Site URL | `https://ashhellwig.com` |
-| Redirect URLs | `https://ashhellwig.com`, `http://127.0.0.1:*`, `http://localhost:*` |
+| Redirect URLs | `https://ashhellwig.com`, `http://127.0.0.1:*`, `http://127.0.0.1:*/**`, `http://localhost:*`, `http://localhost:*/**` |
 
-The loopback entries are for the Google sign-in flow still to come: a desktop
-game has no URL of its own, so it binds a local port and has the provider
-redirect back to it. The port is chosen at runtime, hence the glob.
+The loopback entries are for Google sign-in: a desktop game has no URL of its
+own, so it binds a local port and has the provider redirect back to it
+(RFC 8252). The port is chosen at runtime and the path is a random token per
+attempt, so both need a glob.
+
+**Both loopback forms are needed, and this is easy to get wrong.** Supabase
+compiles each entry with `glob.MustCompile(uri, '.', '/')` — `/` is a separator,
+so `*` stops at one. `http://127.0.0.1:*` therefore matches
+`http://127.0.0.1:8123` but **not** `http://127.0.0.1:8123/aB3kQ...`, which is
+what the game actually sends. Getting this wrong fails silently: GoTrue falls
+back to the Site URL instead of refusing, so the browser lands on
+ashhellwig.com, the game never sees a code, and the only symptom is the sign-in
+timing out after three minutes.
+
+## Google sign-in
+
+Two halves that have to agree: a Google OAuth client, and Supabase holding its
+credentials. Google never talks to the game — it redirects to **Supabase**,
+which then redirects to the game's loopback port. That indirection is why the
+URLs below look surprising.
+
+### 1. Google Cloud console
+
+1. <https://console.cloud.google.com/> → create a project (e.g. `frame-purrfect`).
+2. **APIs & Services → OAuth consent screen**. External. App name
+   `Frame Purrfect`, support email, and `ashhellwig.com` under *Authorised
+   domains*. Scopes: only `email`, `profile`, `openid` — the defaults. Anything
+   more and Google will want a verification review the game does not need.
+3. While the app is in **Testing**, only addresses listed under *Test users* can
+   sign in, and refresh tokens expire after 7 days. For anything public, press
+   **Publish app**. With just those three scopes that does not trigger a review.
+4. **APIs & Services → Credentials → Create credentials → OAuth client ID**,
+   type **Web application**. Not "Desktop app" — despite this being a desktop
+   game. Google would then expect the game itself to hold the client secret, and
+   here Supabase holds it and does the token exchange.
+5. Under **Authorised redirect URIs** add exactly:
+
+   ```
+   https://lssqjsrxvmqdbdhqgqfg.supabase.co/auth/v1/callback
+   http://127.0.0.1:54321/auth/v1/callback
+   ```
+
+   The first is production, the second is the local stack (the CLI prints it as
+   `GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI`). Both are *Supabase* callbacks. The
+   game's own `http://127.0.0.1:<port>/<token>` must **not** be listed here —
+   Google never sees it, and adding it would be rejected anyway, since Google
+   does not accept a changing port.
+6. Copy the **Client ID** and **Client secret**.
+
+### 2. Supabase dashboard (Authentication → Sign In / Providers → Google)
+
+| Setting | Value |
+| --- | --- |
+| Google enabled | **on** |
+| Client IDs | the client ID from step 6 |
+| Client Secret | the client secret from step 6 |
+| Skip nonce check | **off** |
+
+Also turn on **Allow manual linking** (Authentication → Sign In / Providers →
+bottom of the page), or the Profile screen's *Link a Google account* will come
+back with a 422. It matches `auth.enable_manual_linking` locally.
+
+### 3. Testing it locally (optional)
+
+```bash
+export SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID='...apps.googleusercontent.com'
+export SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET='GOCSPX-...'
+```
+
+Then set `"enabled": true` in the `auth.external.google` block of
+`config.jsonc` and run `supabase stop && supabase start`. **`supabase db reset`
+does not reload config** — only a full stop/start does, which has cost an
+afternoon before.
+
+### What the game does
+
+`supabase.gd` → `sign_in_with_google()`:
+
+1. Binds `127.0.0.1` on the first free port of 8123–8127 and picks a random
+   path (`oauth_loopback.gd`).
+2. Generates a PKCE verifier and opens
+   `/auth/v1/authorize?provider=google&redirect_to=<loopback>&code_challenge=…`
+   in the player's browser.
+3. Google → Supabase callback → loopback, carrying `?code=…`.
+4. Exchanges it at `/auth/v1/token?grant_type=pkce` with the verifier.
+
+PKCE is not optional here. The authorisation code arrives over **plain HTTP on a
+port any other process on the machine could have bound first**, so on its own it
+would be enough for someone else to mint a session. The verifier never leaves
+the game's memory, which is what makes a stolen code useless. `tests/e2e_oauth.tscn`
+checks the challenge against RFC 7636's own worked example.
+
+Linking differs in one way: it needs the player's access token to prove who is
+asking, and a browser navigation cannot carry one. So the game asks
+`/auth/v1/user/identities/authorize?…&skip_http_redirect=true` over an
+authenticated request, gets the consent URL back as JSON, and opens that.
 
 ## Verifying it end to end
 
@@ -104,7 +197,23 @@ of Mailpit. Production has no equivalent, so it needs one manual pass:
 2. Run the game, create an account with a real address you can read.
 3. Confirm the code arrives, lands in the inbox rather than spam, and that
    typing it flips the menu badge to `[verified]`.
-4. Set `TARGET` back to `Target.AUTO`.
+4. If Google is configured, press **Sign in with Google** and check the browser
+   comes back to a "You are signed in" page and the menu agrees.
+5. Set `TARGET` back to `Target.AUTO`.
+
+Switching `TARGET` does not strand you on a bad session: each saved session
+records the backend that minted it, and one from the other backend is discarded
+on load rather than presented as signed in. Without that, a local token — signed
+with a key the hosted project has never seen — would show as `[verified]` while
+every request came back 401. `user://` is one directory for the editor and for
+exported builds alike, so this is not hypothetical.
 
 Until that has been done once, the signed-in path against the hosted project is
 unverified; everything proven so far was proven against the local stack.
+
+## Migrations
+
+`supabase db push --remote` applies them. `0001_leaderboard.sql` is already on
+production; `0002_profiles.sql` adds the `profiles` table and the signup
+trigger, and the Profile screen's bio, coat and linked-accounts panel does
+nothing useful against production until it has been pushed.

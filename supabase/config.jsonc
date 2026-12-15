@@ -190,13 +190,17 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    // Loopback is here for the Google sign-in flow to come: a desktop app has no
-    // URL of its own, so it binds a local port and has the provider redirect
-    // back to it. The port is picked at runtime, hence the glob.
+    // Loopback is here for Google sign-in: a desktop game has no URL of its own,
+    // so it binds a local port and has the provider redirect back to it
+    // (RFC 8252). The port is chosen at runtime and the path is a per-attempt
+    // random token, so both are globs -- `*` stops at a `/`, which is why the
+    // path needs its own `**`.
     "additional_redirect_urls": [
       "https://ashhellwig.com",
       "http://127.0.0.1:*",
-      "http://localhost:*"
+      "http://127.0.0.1:*/**",
+      "http://localhost:*",
+      "http://localhost:*/**"
     ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
@@ -404,6 +408,39 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
+      // Google sign-in. This block configures the LOCAL stack only -- auth
+      // settings are ignored on `db push`, so production is configured in the
+      // dashboard (see supabase/PRODUCTION.md).
+      //
+      // Left disabled on purpose. An unset env() is passed through to the auth
+      // container verbatim -- GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID literally reads
+      // `env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)` -- so enabling it without
+      // credentials would not fail at startup. It would fail at Google, several
+      // steps into a sign-in, which is a far worse place to find out. Disabled,
+      // the game says "Google sign-in is not set up on this backend yet" and
+      // email sign-in carries on working.
+      //
+      // To test it locally: export the two variables, flip `enabled` to true,
+      // and `supabase stop && supabase start` -- `db reset` does NOT reload
+      // config. Never inline the secret here.
+      "google": {
+        "enabled": false,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        // DO NOT commit your OAuth provider secret to git.
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
+        // Google must be told to send the browser back to GoTrue, not to the
+        // game -- GoTrue is what holds the PKCE flow state, and it is the thing
+        // that then redirects on to the game's loopback port. So this, and the
+        // "Authorised redirect URI" in the Google console, are the Supabase
+        // callback. Left empty it is derived from auth.external_url, which is
+        // right for the local stack.
+        "redirect_uri": "",
+        "url": "",
+        "skip_nonce_check": false,
+        // Google always returns an address, so there is nothing to make optional.
+        "email_optional": false
+      },
+
       "apple": {
         "enabled": false,
         "client_id": "",

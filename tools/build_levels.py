@@ -18,14 +18,35 @@ Mixing fish and hearts in one level is rejected as a style rule, not a
 correctness one: world.gd counts everything in the "Collectibles" group and
 ends the level when all of them are gathered, whatever kind they are.
 
+FRAMING
+-------
+Every map must be at least 30 tiles wide and 17 tiles tall, because the
+viewport is 960x540 and tiles are 32 px: 960/32 = 30.00 and 540/32 = 16.88
+tiles are on screen at once. `world.gd::_frame_camera()` clamps the camera to
+the tilemap's used rect, and a rect smaller than the viewport on either axis
+leaves the clear colour -- black -- showing *outside* the room's own walls.
+The border of '#' puts the used rect at the full map bounds, so the map's
+character dimensions are exactly the camera bounds.
+
+Grow a map by adding sky rows under the ceiling or empty columns before the
+right wall, never by moving existing geometry: shifting a platform changes a
+jump, and the difficulty here is tuned per jump.
+
 MOVEMENT NOTES
 --------------
 Every number here was brute-forced in the engine against
-default_movement_data.tres (jump_velocity -250, gravity_scale 1, speed 100) by
-driving the real player over test geometry, not estimated from the equations:
+default_movement_data.tres (jump_velocity -500, gravity_scale 1 against a
+default_gravity of 1960, speed 200) by driving the real player over test
+geometry, not estimated from the equations:
 
-    standing jump height                68.2 px  (2.13 tiles)
-    running jump, flat, centre-to-centre 106.8 px  (3.33 tiles)
+    standing jump height                136.4 px  (2.13 tiles)
+    running jump, flat, centre-to-centre 213.6 px  (3.33 tiles)
+
+The px figures doubled when the resolution did; the tile figures did not.
+Jump height is v^2/2g and airtime is 2v/g, so doubling jump_velocity, gravity
+and speed together doubles every distance and leaves every duration alone --
+which is exactly what doubling the tile size needs. Everything below is in
+tiles for that reason, and is scale-independent.
 
 Clearing a pit, measured as empty tiles between two platforms at equal height:
 
@@ -85,6 +106,12 @@ LEVEL_THREE = """\
 #......................................#
 #......................................#
 #......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
 #.................o.................o..#
 #..........###...###...............###.#
 #P......o...............^.......o......#
@@ -96,34 +123,38 @@ LEVEL_THREE = """\
 
 # --- Level four: a vertical staircase climb; falling drops you onto spikes.
 LEVEL_FOUR = """\
-########################
-#......................#
-#.................v....#
-#................####..#
-#.............^^v......#
-#............####......#
-#...........^..........#
-#........####..........#
-#....^.v...............#
-#....####..............#
-#........^.............#
-#........####..........#
-#..............^^......#
-#............####......#
-#.........v.^..........#
-#........####..........#
-#.......^..............#
-#....####..............#
-#.P....................#
-#####..................#
-#......................#
-#^^^^^^^^^^^^^^^^^^^^^^#
-########################
+##############################
+#............................#
+#.................v..........#
+#................####........#
+#.............^^v............#
+#............####............#
+#...........^................#
+#........####................#
+#....^.v.....................#
+#....####....................#
+#........^...................#
+#........####................#
+#..............^^............#
+#............####............#
+#.........v.^................#
+#........####................#
+#.......^....................#
+#....####....................#
+#.P..........................#
+#####........................#
+#............................#
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^#
+##############################
 """
 
 # --- Level five: the long one. Dense spikes, then a two-step climb at the end.
 LEVEL_FIVE = """\
 ##############################################
+#............................................#
+#............................................#
+#............................................#
+#............................................#
 #............................................#
 #............................................#
 #............................................#
@@ -168,6 +199,12 @@ LEVELS = [
 
 
 MAX_DROP_RUN = 7
+
+# Smallest map that covers the 960x540 viewport on both axes at 32 px tiles.
+# 540/32 is 16.88, so 17 rows is the first whole number that reaches the bottom
+# of the screen. See FRAMING in the module docstring.
+MIN_TILES_WIDE = 30
+MIN_TILES_TALL = 17
 
 # "fish" is its own plural, so warnings cannot just trim a trailing "s".
 LABEL = {"fish": "fish", "hearts": "heart"}
@@ -241,6 +278,20 @@ def validate(name: str, level: dict) -> list[str]:
     warnings: list[str] = []
 
     spikes = set(level["spikes"])
+
+    # The camera cannot do anything sensible with a room smaller than the
+    # screen, so catch it here rather than in a screenshot.
+    rows = level["rows"]
+    if len(rows[0]) < MIN_TILES_WIDE:
+        warnings.append(
+            f"map is {len(rows[0])} tiles wide; the viewport shows "
+            f"{MIN_TILES_WIDE}, so the sides would be black"
+        )
+    if len(rows) < MIN_TILES_TALL:
+        warnings.append(
+            f"map is {len(rows)} tiles tall; the viewport shows "
+            f"{MIN_TILES_TALL}, so the top and bottom would be black"
+        )
 
     def standing(x: int, y: int) -> bool:
         """Can the player survive standing in cell (x, y)?

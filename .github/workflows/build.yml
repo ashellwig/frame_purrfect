@@ -1,0 +1,168 @@
+name: Build
+
+# Every push to main, and every pull request aimed at it. A pull request is the
+# point of this: the build has to go red before a merge, not after one.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # So a build can be kicked off by hand without an empty commit.
+  workflow_dispatch:
+
+# A second push to the same branch makes the first build pointless. Cancel it
+# rather than queueing behind it -- except on main, where each commit's result
+# is worth keeping.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  # Standard Godot, not the .mono build. The game is GDScript throughout -- the
+  # `[dotnet]` block in project.godot is a leftover assembly name and nothing
+  # compiles C# -- so the .NET runtime would be tens of megabytes of nothing in
+  # every download.
+  GODOT_VERSION: 4.8-stable
+  GODOT_TEMPLATE_VERSION: 4.8.stable
+
+jobs:
+  # Scripts and scenes first, on their own, because an export of a project that
+  # does not load tells you far less than a parse error does -- and it takes a
+  # tenth of the time to find out.
+  check:
+    name: Scripts and scenes load
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Godot
+        id: godot-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Install Godot
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: Import resources
+        # The first headless run builds .godot/ from scratch: it imports every
+        # texture and registers every `class_name`. Until that has happened, a
+        # script naming a global class cannot even be parsed, so this cannot be
+        # folded into the step below.
+        #
+        # Twice on purpose. The first pass writes the global class cache; the
+        # second is what guarantees it is on disk before anything tries to parse
+        # a script against it. The second pass has nothing left to do and costs
+        # a second.
+        run: |
+          ~/godot/godot --headless --import
+          ~/godot/godot --headless --import
+
+      - name: Load every script and scene
+        run: |
+          set -o pipefail
+          ~/godot/godot --headless res://tests/compile_all.tscn 2>&1 | tee result.log
+          grep -q "RESULT PASS" result.log
+
+  export:
+    name: Export ${{ matrix.preset }}
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      # One platform failing should not hide whether the others work.
+      fail-fast: false
+      matrix:
+        include:
+          - preset: Linux
+            artifact: frame-purrfect-linux
+            output: build/linux
+          - preset: Windows
+            artifact: frame-purrfect-windows
+            output: build/windows
+          - preset: macOS
+            artifact: frame-purrfect-macos
+            output: build/macos
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Godot
+        id: godot-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Install Godot
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: Cache export templates
+        id: template-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-templates-${{ env.GODOT_VERSION }}
+
+      - name: Install export templates
+        # 1.3 GB, so this is cached hard. Godot looks them up by the exact
+        # version string, which is why the directory name is not the tag.
+        if: steps.template-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_VERSION}
+          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_VERSION}/
+
+      - name: Import resources
+        run: |
+          ~/godot/godot --headless --import
+          ~/godot/godot --headless --import
+
+      - name: Export
+        run: |
+          mkdir -p "${{ matrix.output }}"
+          set -o pipefail
+          ~/godot/godot --headless --export-release "${{ matrix.preset }}" 2>&1 | tee export.log
+          # Godot's exit code is the real verdict. The log is only checked for
+          # the two failures it reports while still exiting 0. Deliberately NOT
+          # a blanket grep for "ERROR": the editor prints errors for things that
+          # do not affect the build at all -- loading the editor-only git
+          # plugin, for one -- and a check that fails a working build is worse
+          # than no check.
+          if grep -qE "Failed to export|No export template found" export.log; then
+            echo "::error::Godot reported an export failure for ${{ matrix.preset }}"
+            exit 1
+          fi
+
+      - name: Check something was actually produced
+        # An export can "succeed" and write nothing if the preset's path is
+        # wrong, and an empty artifact is a worse lie than a failed build.
+        run: |
+          ls -la "${{ matrix.output }}"
+          test -n "$(ls -A "${{ matrix.output }}")"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.output }}
+          if-no-files-found: error
+          retention-days: 14

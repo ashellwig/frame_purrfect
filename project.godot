@@ -561,6 +561,14 @@ pause={
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+; Set explicitly rather than left to the default. A macOS export targeting
+; universal or x86_64 refuses outright when this is off, and the default is not
+; the same on every host -- exporting from a Mac worked while the same preset
+; failed on a Linux CI runner with "Cannot export for universal or x86_64 if
+; S3TC BPTC texture format is disabled". The game's art is lossless 2D with no
+; VRAM compression, so this costs nothing; it only has to be true for the
+; exporter's check.
+textures/vram_compression/import_s3tc_bptc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0, 0, 0, 1)

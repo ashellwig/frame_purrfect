@@ -254,25 +254,122 @@ func identities() -> Array[String]:
 	return out
 
 
-## Start linking another provider to this account.
+## Sign in with Google. Returns "" on success, else a message.
 ##
-## Returns {ok, url, error}. The URL is the provider's consent page; finishing
-## the link needs the same loopback listener that Google sign-in will use, so
-## until that exists this can start a link but not complete one.
-func link_identity_url(provider: String) -> Dictionary:
-	var result := await _request(
-			HTTPClient.METHOD_GET,
-			"/auth/v1/user/identities/authorize?provider=%s" % provider,
-			null, true)
-	if not result["ok"]:
-		return {"ok": false, "url": "", "error": str(result["error"])}
-	var url := ""
-	if result["data"] is Dictionary:
-		url = str((result["data"] as Dictionary).get("url", ""))
-	return {"ok": true, "url": url, "error": ""}
+## Opens the player's browser and waits for them to come back. Blocks for as long
+## as that takes, so the caller must keep its UI disabled meanwhile.
+func sign_in_with_google() -> String:
+	return await _provider_flow("google", false)
+
+
+## Add a provider to the account that is already signed in. Returns "" on success.
+##
+## The account keeps its password: linking adds a way in, it does not replace
+## one. Requires `enable_manual_linking` on the project.
+func link_provider(provider: String) -> String:
+	if not is_signed_in():
+		return "sign in first"
+	return await _provider_flow(provider, true)
 
 
 # ---------------------------------------------------------------- internals
+
+## Run an OAuth flow end to end: listener, browser, code, session.
+##
+## `linking` picks between signing in as the provider's user and attaching the
+## provider to the current one. Both finish identically -- the provider redirects
+## back with an authorisation code, which is exchanged for a session.
+func _provider_flow(provider: String, linking: bool) -> String:
+	var listener := OAuthLoopback.new()
+	add_child(listener)
+
+	# One teardown point. The flow below has half a dozen ways to fail and every
+	# one of them has to give the port back.
+	var error := listener.start()
+	if error.is_empty():
+		error = await _run_provider_flow(provider, linking, listener)
+
+	listener.stop()
+	listener.queue_free()
+	return error
+
+
+func _run_provider_flow(provider: String, linking: bool,
+		listener: OAuthLoopback) -> String:
+	# PKCE. Without it the authorisation code alone would be enough to mint a
+	# session, and that code arrives over plain HTTP on a loopback port that any
+	# other process on this machine could have raced us for. The verifier is only
+	# ever held in memory here, so a stolen code is worthless on its own.
+	var verifier := _pkce_verifier()
+	var query := ("provider=%s&redirect_to=%s"
+			+ "&code_challenge=%s&code_challenge_method=s256") % [
+		provider.uri_encode(),
+		listener.redirect_url().uri_encode(),
+		_pkce_challenge(verifier).uri_encode(),
+	]
+
+	var consent_url := ""
+	if linking:
+		# Linking has to prove who is asking, and a browser navigation cannot
+		# carry the player's access token. So ask the server for the consent URL
+		# over an authenticated request -- `skip_http_redirect` turns the usual
+		# 302 into JSON -- and open that.
+		var authorize := await _request(
+				HTTPClient.METHOD_GET,
+				"/auth/v1/user/identities/authorize?%s&skip_http_redirect=true" % query,
+				null, true)
+		if not authorize["ok"]:
+			return str(authorize["error"])
+		if authorize["data"] is Dictionary:
+			consent_url = str((authorize["data"] as Dictionary).get("url", ""))
+		if consent_url.is_empty():
+			return "the server did not send a consent page to open"
+	else:
+		# Signing in needs no token, so the browser can follow the server's own
+		# redirect to the provider. One round trip fewer and nothing to parse.
+		consent_url = SupabaseConfig.url() + "/auth/v1/authorize?" + query
+
+	if OS.shell_open(consent_url) != OK:
+		return "could not open your browser"
+
+	var caught: Dictionary = await listener.wait_for_code()
+	if not bool(caught["ok"]):
+		return str(caught["error"])
+
+	var exchanged := await _request(
+			HTTPClient.METHOD_POST,
+			"/auth/v1/token?grant_type=pkce",
+			{"auth_code": str(caught["code"]), "code_verifier": verifier},
+			false)
+	if not exchanged["ok"]:
+		return str(exchanged["error"])
+
+	_adopt_session(exchanged["data"])
+	# A provider that vouches for the address leaves nothing to confirm, so a
+	# half-finished email sign-up for the same person is no longer pending.
+	pending_email = ""
+	_save_session()
+	return ""
+
+
+## A fresh PKCE verifier: 32 random bytes as base64url, which comes to 43
+## characters -- the shortest RFC 7636 allows.
+static func _pkce_verifier() -> String:
+	return _base64url(Crypto.new().generate_random_bytes(32))
+
+
+static func _pkce_challenge(verifier: String) -> String:
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	hashing.update(verifier.to_utf8_buffer())
+	return _base64url(hashing.finish())
+
+
+## base64url without padding, which is what RFC 7636 requires and what plain
+## base64 is not: `+` and `/` are not URL-safe and `=` is not allowed here.
+static func _base64url(bytes: PackedByteArray) -> String:
+	return Marshalls.raw_to_base64(bytes) \
+			.replace("+", "-").replace("/", "_").rstrip("=")
 
 ## Perform one request.
 ##
@@ -429,6 +526,8 @@ func _save_session() -> void:
 		push_warning("Supabase: could not write %s" % SESSION_PATH)
 		return
 	file.store_string(JSON.stringify({
+		# Which backend minted this. See _load_session.
+		"backend": SupabaseConfig.url(),
 		"access_token": _access_token,
 		"refresh_token": _refresh_token,
 		"expires_at": _expires_at,
@@ -451,6 +550,22 @@ func _load_session() -> void:
 		push_warning("Supabase: %s is not valid JSON, ignoring" % SESSION_PATH)
 		return
 	var body: Dictionary = parsed
+
+	# The editor talks to the local stack and an exported build talks to the
+	# hosted one, but `user://` is the same directory for both -- same project
+	# name, same folder. Without this check, testing in the editor and then
+	# running the exported game shows a signed-in account whose token the hosted
+	# project cannot verify (different signing key), so the menu says "verified"
+	# while every request comes back 401. Worse than being signed out, because it
+	# looks like it worked.
+	var minted_by := str(body.get("backend", ""))
+	if minted_by != SupabaseConfig.url():
+		print("Supabase: ignoring a session from %s, this build talks to %s"
+				% [minted_by if not minted_by.is_empty() else "an older build",
+				SupabaseConfig.url()])
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SESSION_PATH))
+		return
+
 	_access_token = str(body.get("access_token", ""))
 	_refresh_token = str(body.get("refresh_token", ""))
 	_expires_at = int(body.get("expires_at", 0))

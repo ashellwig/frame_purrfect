@@ -102,5 +102,51 @@ func _ready() -> void:
 	var after_out: Dictionary = await api.select_rows("runs?select=*")
 	_check("locked out again after sign out", after_out["ok"], false)
 
+	# ------------------------------------------- a session belongs to one backend
+	#
+	# `user://` is one directory for the editor and for an exported build alike
+	# -- Godot puts every build's user data under Godot/app_userdata/<name>, not
+	# just the editor's. So a session minted by the local stack is sitting right
+	# where a cloud build will read it, and its token is signed with a key the
+	# hosted project has never seen. Left unchecked, the menu says "verified"
+	# while every request comes back 401, which is worse than being signed out
+	# because it looks like it worked.
+	var session_file := "user://session.json"
+	var handle := FileAccess.open(session_file, FileAccess.WRITE)
+	handle.store_string(JSON.stringify({
+		"backend": "https://some-other-project.supabase.co",
+		"access_token": "not-a-real-token",
+		"refresh_token": "not-a-real-token-either",
+		"user_id": "11111111-1111-1111-1111-111111111111",
+		"email": "elsewhere@example.test",
+		"email_verified": true,
+	}))
+	handle = null
+
+	api._load_session()
+	_check("a session from another backend is not adopted",
+			api.is_signed_in(), false)
+	_check("and its email is not shown either", api.email(), "")
+	_check("and the stale file is cleared away",
+			FileAccess.file_exists(session_file), false)
+
+	# The same file with this backend's URL must still load, or the check would
+	# have thrown out every session rather than only the wrong ones.
+	handle = FileAccess.open(session_file, FileAccess.WRITE)
+	handle.store_string(JSON.stringify({
+		"backend": SupabaseConfig.url(),
+		"refresh_token": "a-token-shaped-string",
+		"email": "local@example.test",
+	}))
+	handle = null
+
+	api._load_session()
+	_check("a session from this backend still loads",
+			api.is_signed_in(), true)
+	_check("with its email", api.email(), "local@example.test")
+
+	# Leave nothing behind for the next suite to trip over.
+	api._clear_session()
+
 	print("RESULT %s" % ("PASS" if _fails == 0 else "FAIL (%d)" % _fails))
 	get_tree().quit(1 if _fails > 0 else 0)
