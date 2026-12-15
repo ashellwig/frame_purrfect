@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://dbk1x1phs3dj5" path="res://heart.png" id="1_cixvg"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_cixvg"]
-radius = 5.09902
+radius = 10.198
 
 [node name="Heart" type="Area2D" unique_id=105598373 groups=["Hearts"]]
 collision_layer = 0

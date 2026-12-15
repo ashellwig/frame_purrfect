@@ -1,0 +1,193 @@
+extends Control
+## The player's own profile: coat, bio, address and linked providers.
+##
+## The coat is the odd one out. Everything else here needs an account, but the
+## coat has to keep working signed out -- the game is playable without one, and
+## picking your cat should not require an email address. So it lives in local
+## `Settings` for rendering, and the profile row is treated as the source of
+## truth whenever there IS an account: signing in adopts the stored coat, and
+## saving writes the local choice back.
+
+const BIO_LIMIT := 280
+const OK_COLOUR := Color(0.6, 0.85, 0.6)
+const ERROR_COLOUR := Color(0.95, 0.55, 0.55)
+
+@onready var subtitle: Label = %Subtitle
+@onready var tabby_button: Button = %TabbyButton
+@onready var tortie_button: Button = %TortieButton
+@onready var coat_preview: TextureRect = %CoatPreview
+@onready var account_box: VBoxContainer = %AccountBox
+@onready var bio_label: Label = %BioLabel
+@onready var bio_edit: TextEdit = %BioEdit
+@onready var email_label: Label = %EmailLabel
+@onready var new_email_edit: LineEdit = %NewEmailEdit
+@onready var change_email_button: Button = %ChangeEmailButton
+@onready var linked_label: Label = %LinkedLabel
+@onready var link_google_button: Button = %LinkGoogleButton
+@onready var save_button: Button = %SaveButton
+@onready var message_label: Label = %MessageLabel
+@onready var back_button: Button = %BackButton
+
+
+func _ready() -> void:
+	LevelTransition.fade_from_black()
+	message_label.hide()
+	bio_edit.text_changed.connect(_on_bio_changed)
+	_refresh_coat()
+	await _load()
+
+
+func _load() -> void:
+	var signed_in := Supabase.is_signed_in()
+	account_box.visible = signed_in
+
+	if not signed_in:
+		subtitle.text = "Sign in from the main menu to set a bio or link accounts.\nYour cat is saved on this machine either way."
+		tabby_button.grab_focus()
+		return
+
+	email_label.text = "Email: %s" % Supabase.email()
+	subtitle.text = "Loading..."
+	_set_busy(true)
+
+	var profile: Dictionary = await Supabase.get_profile()
+	var providers: Array[String] = await Supabase.identities()
+	_set_busy(false)
+
+	if not bool(profile["ok"]):
+		subtitle.text = "Could not load your profile."
+		_say(str(profile["error"]), true)
+	else:
+		subtitle.text = "Signed in as %s" % Supabase.email()
+		bio_edit.text = str(profile["bio"])
+		# The account wins over whatever this machine had stored.
+		var stored := str(profile["coat"])
+		if not stored.is_empty() and stored != Settings.coat:
+			Settings.coat = stored
+			_refresh_coat()
+
+	_show_providers(providers)
+	_on_bio_changed()
+
+
+func _show_providers(providers: Array[String]) -> void:
+	if providers.is_empty():
+		linked_label.text = "Linked accounts: unknown"
+	else:
+		linked_label.text = "Linked accounts: %s" % ", ".join(providers)
+	var has_google := providers.has("google")
+	link_google_button.disabled = has_google
+	link_google_button.text = (
+			"Google already linked" if has_google else "Link a Google account")
+
+
+func _refresh_coat() -> void:
+	tabby_button.set_pressed_no_signal(Settings.coat == "orange_tabby")
+	tortie_button.set_pressed_no_signal(Settings.coat == "tortoiseshell")
+	var sheet: Texture2D = load(Settings.coat_sheet_path())
+	if sheet == null:
+		return
+	var atlas := AtlasTexture.new()
+	atlas.atlas = sheet
+	atlas.region = Rect2(0, 0, 48, 40)
+	coat_preview.texture = atlas
+
+
+func _say(text: String, is_error: bool) -> void:
+	message_label.text = text
+	message_label.add_theme_color_override(
+			"font_color", ERROR_COLOUR if is_error else OK_COLOUR)
+	message_label.show()
+
+
+func _set_busy(busy: bool) -> void:
+	for button: Button in [save_button, change_email_button, link_google_button,
+			back_button]:
+		button.disabled = busy
+	if not busy:
+		link_google_button.disabled = link_google_button.text.begins_with("Google already")
+
+
+## Count down to the limit so the player is not told off only on save.
+func _on_bio_changed() -> void:
+	var used := bio_edit.text.length()
+	bio_label.text = "Bio  (%d/%d)" % [used, BIO_LIMIT]
+	bio_label.add_theme_color_override(
+			"font_color",
+			ERROR_COLOUR if used > BIO_LIMIT else Color(0.55, 0.55, 0.6))
+
+
+func _set_coat(coat: String) -> void:
+	Settings.coat = coat
+	_refresh_coat()
+	# Signed out there is nowhere to push it; Settings has already saved it.
+	if Supabase.is_signed_in():
+		_say("Press Save Profile to keep this on your account.", false)
+
+
+func _on_tabby_button_pressed() -> void:
+	_set_coat("orange_tabby")
+
+
+func _on_tortie_button_pressed() -> void:
+	_set_coat("tortoiseshell")
+
+
+func _on_save_button_pressed() -> void:
+	if bio_edit.text.length() > BIO_LIMIT:
+		_say("bio is %d characters over the limit"
+				% (bio_edit.text.length() - BIO_LIMIT), true)
+		return
+	_set_busy(true)
+	_say("Saving...", false)
+	var error := await Supabase.save_profile(bio_edit.text, Settings.coat)
+	_set_busy(false)
+	_say("Saved." if error.is_empty() else error, not error.is_empty())
+
+
+func _on_change_email_button_pressed() -> void:
+	var wanted := new_email_edit.text.strip_edges()
+	if wanted.is_empty() or not wanted.contains("@"):
+		_say("that does not look like an email address", true)
+		return
+	if wanted == Supabase.email():
+		_say("that is already your address", true)
+		return
+
+	_set_busy(true)
+	_say("Requesting...", false)
+	var error := await Supabase.change_email(wanted)
+	_set_busy(false)
+
+	if not error.is_empty():
+		_say(error, true)
+		return
+	new_email_edit.text = ""
+	# Double confirmation is on, so both addresses get a code and nothing moves
+	# until they are entered. Saying so avoids the obvious "it didn't work".
+	_say("Codes sent to both addresses. The change lands once you confirm.", false)
+
+
+func _on_link_google_button_pressed() -> void:
+	_set_busy(true)
+	_say("Asking the server...", false)
+	var result: Dictionary = await Supabase.link_identity_url("google")
+	_set_busy(false)
+
+	if not bool(result["ok"]):
+		_say(str(result["error"]), true)
+		return
+	var url := str(result["url"])
+	if url.is_empty():
+		_say("the server did not return a consent URL", true)
+		return
+	# Opening the page is the easy half. Finishing the link needs the loopback
+	# listener that Google sign-in will bring, so say that rather than leaving
+	# the player watching a browser tab and wondering.
+	OS.shell_open(url)
+	_say("Opened Google in your browser. Finishing the link needs Google sign-in, which is not built yet.", false)
+
+
+func _on_back_button_pressed() -> void:
+	await LevelTransition.fade_to_black()
+	get_tree().change_scene_to_file("res://start_menu.tscn")

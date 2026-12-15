@@ -1,0 +1,16 @@
+<!--
+  Change-of-address email for Frame Purrfect.
+
+  Same reasoning as confirmation.html: {{ .Token }} rather than
+  {{ .ConfirmationURL }}, because the game has no web page for a link to land
+  on. Overriding the signup template alone is not enough -- GoTrue uses a
+  separate template for an address change, and its default still sends a link.
+
+  With secure email change enabled, BOTH the old and the new address get a code
+  and both must be entered before the change takes effect.
+-->
+<h2>Frame Purrfect</h2>
+<p>Your address-change code is:</p>
+<p style="font-size: 28px; letter-spacing: 4px;"><strong>{{ .Token }}</strong></p>
+<p>Enter it on the Profile screen. If you did not ask to change your email, you
+can ignore this -- nothing changes until the code is used.</p>

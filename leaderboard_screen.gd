@@ -87,7 +87,7 @@ func _add_header() -> void:
 	for text: String in ["#", "NAME", "TIME"]:
 		var label := Label.new()
 		label.text = text
-		label.add_theme_font_size_override("font_size", 8)
+		label.add_theme_font_size_override("font_size", 16)
 		label.add_theme_color_override("font_color", Color(0.55, 0.55, 0.6))
 		label.horizontal_alignment = (
 				HORIZONTAL_ALIGNMENT_LEFT if text == "NAME"
@@ -99,7 +99,7 @@ func _add_header() -> void:
 func _add_cell(text: String, highlight: bool, alignment: int) -> void:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_font_size_override("font_size", 16)
 	label.horizontal_alignment = alignment as HorizontalAlignment
 	if highlight:
 		label.add_theme_color_override("font_color", Color(1, 0.82, 0.4))

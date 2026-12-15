@@ -21,18 +21,18 @@ grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=766343002]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
 
 [node name="Label" type="Label" parent="CenterContainer/VBoxContainer" unique_id=2054678181]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 24
 text = "Run Complete"
 horizontal_alignment = 1
 
 [node name="TotalLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 text = "Total  0.00s"
 horizontal_alignment = 1
 
@@ -40,25 +40,25 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 
 [node name="NamePrompt" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 4
 
 [node name="PromptLabel" type="Label" parent="CenterContainer/VBoxContainer/NamePrompt"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 text = "Name for the leaderboard"
 horizontal_alignment = 1
 
 [node name="NameEdit" type="LineEdit" parent="CenterContainer/VBoxContainer/NamePrompt"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 0)
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 placeholder_text = "Anonymous"
 alignment = 1
 caret_blink = true
@@ -73,9 +73,9 @@ text = "Save Run"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 2
-custom_minimum_size = Vector2(240, 0)
+custom_minimum_size = Vector2(480, 0)
 horizontal_alignment = 1
 
 [node name="HBoxContainer" type="HBoxContainer" parent="CenterContainer/VBoxContainer"]

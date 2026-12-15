@@ -80,6 +80,13 @@ func _on_account_button_pressed() -> void:
 	get_tree().change_scene_to_file("res://auth_screen.tscn")
 
 
+## Open the profile. Reachable signed out, because the coat lives there and
+## picking your cat does not need an account.
+func _on_profile_button_pressed() -> void:
+	await LevelTransition.fade_to_black()
+	get_tree().change_scene_to_file("res://profile_screen.tscn")
+
+
 ## Handle interaction with the start menu's "Quit" button and exits the game.
 func _on_quit_button_pressed() -> void:
 	get_tree().quit()

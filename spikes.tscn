@@ -11,8 +11,8 @@ texture = ExtResource("1_s0g1x")
 [node name="HazardArea" parent="." unique_id=620798905 instance=ExtResource("2_nrdsm")]
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="HazardArea" unique_id=1228177991]
-polygon = PackedVector2Array(-8, 8, -8, 4, -7, 4, -7, 2, -6, 2, -6, 0, -5, 0, -5, -1, -4, -1, -4, 0, -3, 0, -3, 2, -2, 2, -2, 4, -1, 4, -1, 8)
+polygon = PackedVector2Array(-16, 16, -16, 8, -14, 8, -14, 4, -12, 4, -12, 0, -10, 0, -10, -2, -8, -2, -8, 0, -6, 0, -6, 4, -4, 4, -4, 8, -2, 8, -2, 16)
 
 [node name="CollisionPolygon2D2" type="CollisionPolygon2D" parent="HazardArea" unique_id=1715193067]
-position = Vector2(8, 0)
-polygon = PackedVector2Array(-8, 8, -8, 4, -7, 4, -7, 2, -6, 2, -6, 0, -5, 0, -5, -1, -4, -1, -4, 0, -3, 0, -3, 2, -2, 2, -2, 4, -1, 4, -1, 8)
+position = Vector2(16, 0)
+polygon = PackedVector2Array(-16, 16, -16, 8, -14, 8, -14, 4, -12, 4, -12, 0, -10, 0, -10, -2, -8, -2, -8, 0, -6, 0, -6, 4, -4, 4, -4, 8, -2, 8, -2, 16)

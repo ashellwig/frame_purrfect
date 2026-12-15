@@ -43,7 +43,7 @@ const TIMEOUT_SECONDS := 20.0
 ## Deadline is wall-clock on purpose. Polling a fixed number of frames looks
 ## equivalent and is not: thirty frames is half a second, so it raced delivery
 ## and passed only when the HTTP round-trips happened to be slow enough.
-func code_for(address: String) -> String:
+func code_for(address: String, subject_contains: String = "") -> String:
 	var deadline := Time.get_ticks_msec() + int(TIMEOUT_SECONDS * 1000.0)
 	while Time.get_ticks_msec() < deadline:
 		var listing: Variant = await _get_json("%s/api/v1/messages?limit=30" % BASE_URL)
@@ -57,6 +57,10 @@ func code_for(address: String) -> String:
 							and str((recipient as Dictionary).get("Address", "")) == address:
 						matches = true
 				if not matches:
+					continue
+				if not subject_contains.is_empty() \
+						and not str((message as Dictionary).get("Subject", "")) \
+							.contains(subject_contains):
 					continue
 				var body: Variant = await _get_json(
 						"%s/api/v1/message/%s" % [BASE_URL, (message as Dictionary)["ID"]])

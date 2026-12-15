@@ -92,11 +92,14 @@ func sign_up(account_email: String, password: String) -> String:
 ##
 ## On success the server returns a real session, so this doubles as the sign-in
 ## that completes a fresh sign-up. Returns "" on success, else a message.
-func verify_email_code(account_email: String, code: String) -> String:
+## `kind` is "email" to confirm a new account, or "email_change" to confirm a
+## change of address -- the same endpoint, a different token type.
+func verify_email_code(account_email: String, code: String,
+		kind: String = "email") -> String:
 	var result := await _request(
 			HTTPClient.METHOD_POST,
 			"/auth/v1/verify",
-			{"type": "email", "email": account_email, "token": code.strip_edges()},
+			{"type": kind, "email": account_email, "token": code.strip_edges()},
 			false)
 	if not result["ok"]:
 		return str(result["error"])
@@ -180,6 +183,95 @@ func refresh_session() -> String:
 	return ""
 
 
+## Read this player's profile. Returns {ok, bio, coat, error}.
+func get_profile() -> Dictionary:
+	if _user_id.is_empty():
+		return {"ok": false, "bio": "", "coat": "", "error": "not signed in"}
+	var result := await select_rows(
+			"profiles?select=bio,coat&user_id=eq.%s&limit=1" % _user_id)
+	if not result["ok"]:
+		return {"ok": false, "bio": "", "coat": "", "error": str(result["error"])}
+	var rows: Variant = result["data"]
+	# A row is created by trigger on signup, but an account made before that
+	# trigger existed will not have one.
+	if not rows is Array or (rows as Array).is_empty():
+		return {"ok": true, "bio": "", "coat": "", "error": ""}
+	var row: Dictionary = (rows as Array)[0]
+	return {
+		"ok": true,
+		"bio": str(row.get("bio", "")),
+		"coat": str(row.get("coat", "")),
+		"error": "",
+	}
+
+
+## Write bio and coat. Returns "" on success, else a message.
+func save_profile(bio: String, coat: String) -> String:
+	if _user_id.is_empty():
+		return "not signed in"
+	var result := await _request(
+			HTTPClient.METHOD_PATCH,
+			"/rest/v1/profiles?user_id=eq.%s" % _user_id,
+			{"bio": bio, "coat": coat},
+			true,
+			["Prefer: return=minimal"])
+	if result["ok"]:
+		return ""
+	# No row to patch: insert one. Only happens for accounts older than the
+	# signup trigger.
+	if int(result["status"]) == 404 or str(result["error"]).contains("0 rows"):
+		var created := await _request(
+				HTTPClient.METHOD_POST, "/rest/v1/profiles",
+				{"user_id": _user_id, "bio": bio, "coat": coat}, true,
+				["Prefer: return=minimal"])
+		return "" if created["ok"] else str(created["error"])
+	return str(result["error"])
+
+
+## Ask for a change of address. Returns "" on success.
+##
+## With double confirmation on, the server emails BOTH the old and the new
+## address, and the change only lands once the code is entered. Nothing changes
+## locally until then, which is why `email()` still reports the old one.
+func change_email(new_email: String) -> String:
+	var result := await _request(
+			HTTPClient.METHOD_PUT, "/auth/v1/user", {"email": new_email}, true)
+	return "" if result["ok"] else str(result["error"])
+
+
+## Providers linked to this account, e.g. ["email", "google"].
+func identities() -> Array[String]:
+	var out: Array[String] = []
+	var result := await _request(HTTPClient.METHOD_GET, "/auth/v1/user", null, true)
+	if not result["ok"] or not result["data"] is Dictionary:
+		return out
+	var listed: Variant = (result["data"] as Dictionary).get("identities", [])
+	if not listed is Array:
+		return out
+	for item: Variant in listed as Array:
+		if item is Dictionary:
+			out.append(str((item as Dictionary).get("provider", "")))
+	return out
+
+
+## Start linking another provider to this account.
+##
+## Returns {ok, url, error}. The URL is the provider's consent page; finishing
+## the link needs the same loopback listener that Google sign-in will use, so
+## until that exists this can start a link but not complete one.
+func link_identity_url(provider: String) -> Dictionary:
+	var result := await _request(
+			HTTPClient.METHOD_GET,
+			"/auth/v1/user/identities/authorize?provider=%s" % provider,
+			null, true)
+	if not result["ok"]:
+		return {"ok": false, "url": "", "error": str(result["error"])}
+	var url := ""
+	if result["data"] is Dictionary:
+		url = str((result["data"] as Dictionary).get("url", ""))
+	return {"ok": true, "url": url, "error": ""}
+
+
 # ---------------------------------------------------------------- internals
 
 ## Perform one request.
@@ -188,7 +280,7 @@ func refresh_session() -> String:
 ## `authenticated` is true the player's access token is sent and renewed first
 ## if it is close to expiring; otherwise the request goes out as the anon role.
 func _request(method: int, path: String, body: Variant,
-		authenticated: bool) -> Dictionary:
+		authenticated: bool, extra_headers: PackedStringArray = []) -> Dictionary:
 	if not SupabaseConfig.is_configured():
 		return _failure(0, "backend is not configured")
 
@@ -207,6 +299,7 @@ func _request(method: int, path: String, body: Variant,
 		"Content-Type: application/json",
 		"Accept: application/json",
 	]
+	headers.append_array(extra_headers)
 
 	var payload := "" if body == null else JSON.stringify(body)
 	var started := http.request(SupabaseConfig.url() + path, headers, method, payload)

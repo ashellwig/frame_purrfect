@@ -31,11 +31,13 @@ var _collectibles: Array[Collectible] = []
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var level_time_lable: Label = %LevelTimeLable
 @onready var fish_count_label: Label = %FishCountLabel
+@onready var level_tile_map: TileMapLayer = $LevelTileMap
 @onready var run_count_label: Label = %RunCountLabel
 
 
 func _ready() -> void:
 	RunState.rewind_to(level_number - 1)
+	_frame_camera()
 
 	if not next_level is PackedScene:
 		level_completed.next_level_button.text = "Complete"
@@ -155,3 +157,24 @@ func _on_pause_screen_exit_to_menu() -> void:
 	pause_screen.resume()
 	await LevelTransition.fade_to_black()
 	get_tree().change_scene_to_file("res://start_menu.tscn")
+
+
+## Stop the camera showing the void outside the level.
+##
+## The cat carries the only Camera2D and it had no limits, which did not matter
+## much at a 384x216 viewport but became obvious at 960x540: a spawn point near
+## an edge put half the frame outside the map. Limits come from the tilemap's
+## own used rect, so hand-built and generated levels both get them without
+## anyone having to remember.
+func _frame_camera() -> void:
+	var camera := get_node_or_null("Cat/Camera2D") as Camera2D
+	if camera == null or level_tile_map.tile_set == null:
+		return
+	var used := level_tile_map.get_used_rect()
+	if used.size == Vector2i.ZERO:
+		return
+	var cell := level_tile_map.tile_set.tile_size
+	camera.limit_left = used.position.x * cell.x
+	camera.limit_top = used.position.y * cell.y
+	camera.limit_right = used.end.x * cell.x
+	camera.limit_bottom = used.end.y * cell.y

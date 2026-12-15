@@ -20,14 +20,14 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(248, 0)
+custom_minimum_size = Vector2(496, 0)
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 24
 text = "Account"
 horizontal_alignment = 1
 
@@ -35,7 +35,7 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 2
 text = "Sign in to post to the global board"
 horizontal_alignment = 1
@@ -43,36 +43,36 @@ horizontal_alignment = 1
 [node name="CredentialsBox" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 4
 
 [node name="EmailLabel" type="Label" parent="CenterContainer/VBoxContainer/CredentialsBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 text = "Email"
 
 [node name="EmailEdit" type="LineEdit" parent="CenterContainer/VBoxContainer/CredentialsBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 
 [node name="PasswordLabel" type="Label" parent="CenterContainer/VBoxContainer/CredentialsBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 text = "Password"
 
 [node name="PasswordEdit" type="LineEdit" parent="CenterContainer/VBoxContainer/CredentialsBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 secret = true
 
 [node name="PasswordHint" type="Label" parent="CenterContainer/VBoxContainer/CredentialsBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.45, 0.5, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 2
 text = "8+ characters with a capital, a lowercase, a number and a symbol"
 horizontal_alignment = 1
@@ -94,23 +94,23 @@ text = "Create Account"
 [node name="VerifyBox" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 4
 
 [node name="CodeLabel" type="Label" parent="CenterContainer/VBoxContainer/VerifyBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 2
 text = "Enter the 6-digit code we emailed you"
 horizontal_alignment = 1
 
 [node name="CodeEdit" type="LineEdit" parent="CenterContainer/VBoxContainer/VerifyBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 0)
+custom_minimum_size = Vector2(144, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 24
 alignment = 1
 max_length = 6
 
@@ -137,7 +137,7 @@ text = "Use a different email"
 [node name="MessageLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 2
 horizontal_alignment = 1
 
@@ -150,6 +150,14 @@ text = "Sign Out"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Back"
+
+[node name="BackendHint" type="Label" parent="CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.4, 0.45, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 2
+horizontal_alignment = 1
 
 [connection signal="pressed" from="CenterContainer/VBoxContainer/CredentialsBox/Buttons/SignInButton" to="." method="_on_sign_in_button_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/CredentialsBox/Buttons/SignUpButton" to="." method="_on_sign_up_button_pressed"]

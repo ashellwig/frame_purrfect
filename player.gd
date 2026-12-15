@@ -5,6 +5,36 @@ extends CharacterBody2D
 
 
 @onready var animated_sprite_2d: AnimatedSprite2D = $AnimatedSprite2D
+
+
+func _ready() -> void:
+	_apply_coat()
+	Settings.coat_changed.connect(_on_coat_changed)
+
+
+## Point the animation frames at the chosen coat's sheet.
+##
+## Every frame is an AtlasTexture over one sheet, so swapping coats is a matter
+## of repointing each one rather than rebuilding the animations. The SpriteFrames
+## is duplicated first because it is a sub-resource shared by every instance of
+## the scene -- editing the original in place would leak the choice back into
+## cat.tscn on save.
+func _apply_coat() -> void:
+	var sheet: Texture2D = load(Settings.coat_sheet_path())
+	if sheet == null:
+		push_warning("Player: no sheet for coat '%s'" % Settings.coat)
+		return
+	var frames: SpriteFrames = animated_sprite_2d.sprite_frames.duplicate(true)
+	for animation in frames.get_animation_names():
+		for index in frames.get_frame_count(animation):
+			var atlas := frames.get_frame_texture(animation, index) as AtlasTexture
+			if atlas != null:
+				atlas.atlas = sheet
+	animated_sprite_2d.sprite_frames = frames
+
+
+func _on_coat_changed(_coat: String) -> void:
+	_apply_coat()
 @onready var coyote_jump_timer: Timer = $CoyoteJumpTimer
 @onready var starting_position: Vector2 = global_position
 

@@ -10,7 +10,7 @@ import base64
 import re
 import struct
 
-TILE_SIZE = 16
+TILE_SIZE = 32
 
 # Peering bit name -> neighbour offset (dx, dy), for terrain mode 0
 # ("Match Corners and Sides").

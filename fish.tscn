@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://8e562jqafuac" path="res://fish.png" id="1_y86vo"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fish"]
-size = Vector2(14, 8)
+size = Vector2(28, 16)
 
 [node name="Fish" type="Area2D" unique_id=1973831906 groups=["Fish"]]
 collision_layer = 0

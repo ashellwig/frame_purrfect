@@ -81,32 +81,36 @@ text = "Start in 3"
 [node name="CenterContainer" type="CenterContainer" parent="CanvasLayer" unique_id=1585364028]
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 8.0
-offset_bottom = 16.0
+offset_top = 16
+offset_bottom = 32
 grow_horizontal = 2
 
 [node name="LevelTimeLable" type="Label" parent="CanvasLayer/CenterContainer" unique_id=1465423572]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 0)
+custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 16
 vertical_alignment = 1
 
 [node name="FishCounter" type="VBoxContainer" parent="CanvasLayer" unique_id=1900000001]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -72.0
-offset_top = 6.0
-offset_right = -6.0
-offset_bottom = 28.0
+offset_left = -144
+offset_top = 12
+offset_right = -12
+offset_bottom = 56
 grow_horizontal = 0
-theme_override_constants/separation = 1
+theme_override_constants/separation = 2
 
 [node name="FishCountLabel" type="Label" parent="CanvasLayer/FishCounter" unique_id=1900000002]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 16
 text = "FISH 0/0"
 horizontal_alignment = 2
 
@@ -114,7 +118,9 @@ horizontal_alignment = 2
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 16
 text = "RUN 0"
 horizontal_alignment = 2
 

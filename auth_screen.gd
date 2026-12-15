@@ -40,6 +40,7 @@ const MIN_PASSWORD_LENGTH := 8
 @onready var message_label: Label = %MessageLabel
 @onready var sign_out_button: Button = %SignOutButton
 @onready var back_button: Button = %BackButton
+@onready var backend_hint: Label = %BackendHint
 
 var _mode: Mode = Mode.CREDENTIALS
 
@@ -47,6 +48,7 @@ var _mode: Mode = Mode.CREDENTIALS
 func _ready() -> void:
 	LevelTransition.fade_from_black()
 	message_label.hide()
+	_show_backend()
 	_refresh()
 
 
@@ -80,6 +82,19 @@ func _refresh() -> void:
 		_:
 			subtitle.text = "Sign in to post to the global board"
 			email_edit.grab_focus()
+
+
+## Say which backend this build talks to.
+##
+## Running from the editor uses the local stack, whose mail is caught by Mailpit
+## and never leaves the machine -- which looks exactly like a broken sign-up if
+## you are waiting on a real inbox. Saying so on screen is cheaper than
+## rediscovering it.
+func _show_backend() -> void:
+	if SupabaseConfig.use_local():
+		backend_hint.text = "local backend -- codes go to Mailpit on 127.0.0.1:54324, not your inbox"
+	else:
+		backend_hint.text = "cloud backend -- codes go to your inbox"
 
 
 func _say(text: String, is_error: bool) -> void:

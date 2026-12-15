@@ -2,47 +2,47 @@
 
 [ext_resource type="Script" uid="uid://crj2j2iop2tgi" path="res://player.gd" id="1_xeeco"]
 [ext_resource type="Resource" uid="uid://crxkv4smf1f8b" path="res://default_movement_data.tres" id="2_rbsuh"]
-[ext_resource type="Texture2D" uid="uid://c4o5hgnxij5kw" path="res://cat_sprite.png" id="3_xeeco"]
+[ext_resource type="Texture2D" path="res://cat_sprite_orange_tabby.png" id="3_xeeco"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_idle0"]
 atlas = ExtResource("3_xeeco")
-region = Rect2(0, 0, 24, 20)
+region = Rect2(0, 0, 48, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_idle1"]
 atlas = ExtResource("3_xeeco")
-region = Rect2(24, 0, 24, 20)
+region = Rect2(48, 0, 48, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_run0"]
 atlas = ExtResource("3_xeeco")
-region = Rect2(48, 0, 24, 20)
+region = Rect2(96, 0, 48, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_run1"]
 atlas = ExtResource("3_xeeco")
-region = Rect2(72, 0, 24, 20)
+region = Rect2(144, 0, 48, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_run2"]
 atlas = ExtResource("3_xeeco")
-region = Rect2(96, 0, 24, 20)
+region = Rect2(192, 0, 48, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_run3"]
 atlas = ExtResource("3_xeeco")
-region = Rect2(120, 0, 24, 20)
+region = Rect2(240, 0, 48, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_run4"]
 atlas = ExtResource("3_xeeco")
-region = Rect2(144, 0, 24, 20)
+region = Rect2(288, 0, 48, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_run5"]
 atlas = ExtResource("3_xeeco")
-region = Rect2(168, 0, 24, 20)
+region = Rect2(336, 0, 48, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_rise"]
 atlas = ExtResource("3_xeeco")
-region = Rect2(192, 0, 24, 20)
+region = Rect2(384, 0, 48, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_fall"]
 atlas = ExtResource("3_xeeco")
-region = Rect2(216, 0, 24, 20)
+region = Rect2(432, 0, 48, 40)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_nvl01"]
 animations = [{
@@ -98,25 +98,25 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_onrkg"]
-size = Vector2(8, 15)
+size = Vector2(16, 30)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i3pqv"]
-size = Vector2(8, 16)
+size = Vector2(16, 32)
 
 [node name="Cat" type="CharacterBody2D" unique_id=2128466795]
 collision_layer = 2
 floor_constant_speed = true
-floor_snap_length = 3.0
+floor_snap_length = 6.0
 script = ExtResource("1_xeeco")
 movement_data = ExtResource("2_rbsuh")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1763592967]
-position = Vector2(0, -10)
+position = Vector2(0, -20)
 sprite_frames = SubResource("SpriteFrames_nvl01")
 animation = &"idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1125386205]
-position = Vector2(0, -7.5)
+position = Vector2(0, -15.0)
 shape = SubResource("RectangleShape2D_onrkg")
 
 [node name="CoyoteJumpTimer" type="Timer" parent="." unique_id=306765014]
@@ -132,7 +132,7 @@ collision_layer = 0
 collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HazardDetector" unique_id=969713305]
-position = Vector2(0, -8)
+position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_i3pqv")
 
 [connection signal="area_entered" from="HazardDetector" to="." method="_on_hazard_detector_area_entered"]

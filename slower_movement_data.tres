@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_oceug")
-speed = 50.0
-friction = 800.0
+speed = 100.0
+friction = 1600.0
 metadata/_custom_type_script = "uid://b7bdq8hur2yob"

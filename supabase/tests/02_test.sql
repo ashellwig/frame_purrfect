@@ -115,3 +115,47 @@ select set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
 select assert_raises(
   $$select public.submit_run('Whiskers', 110.0, array[30.0,30.0,20.0,15.0,15.0]::real[], 11)$$,
   'clock advances even after a too-slow submit');
+
+-- ================================================================= profiles
+reset role;
+
+-- The trigger should have created a row for each user made earlier.
+select assert_eq((select count(*)::int from public.profiles), 2,
+  'every account got a profile row');
+
+select assert_eq(
+  (select coat from public.profiles
+   where user_id = '11111111-1111-1111-1111-111111111111'),
+  'orange_tabby', 'default coat');
+
+-- Shape is enforced by the database, not just the client.
+select assert_raises(
+  $$update public.profiles set bio = repeat('x', 281)
+    where user_id = '11111111-1111-1111-1111-111111111111'$$,
+  'bio longer than 280 characters');
+
+select assert_raises(
+  $$update public.profiles set coat = 'sphynx'
+    where user_id = '11111111-1111-1111-1111-111111111111'$$,
+  'unknown coat');
+
+-- A signed-in player edits their own row and sees only their own.
+set role authenticated;
+select set_config('test.uid', '11111111-1111-1111-1111-111111111111', false);
+
+update public.profiles set bio = 'Falls off things professionally.', coat = 'tortoiseshell'
+  where user_id = '11111111-1111-1111-1111-111111111111';
+select assert_eq(
+  (select bio from public.profiles),
+  'Falls off things professionally.', 'own bio saved');
+select assert_eq((select count(*)::int from public.profiles), 1,
+  'only own profile is visible');
+
+-- The RLS anchor must not be movable.
+update public.profiles set user_id = '22222222-2222-2222-2222-222222222222'
+  where user_id = '11111111-1111-1111-1111-111111111111';
+reset role;
+select assert_eq(
+  (select count(*)::int from public.profiles
+   where user_id = '11111111-1111-1111-1111-111111111111'),
+  1, 'profile could not be moved to another account');

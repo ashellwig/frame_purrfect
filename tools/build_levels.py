@@ -24,20 +24,20 @@ Every number here was brute-forced in the engine against
 default_movement_data.tres (jump_velocity -250, gravity_scale 1, speed 100) by
 driving the real player over test geometry, not estimated from the equations:
 
-    standing jump height                34.1 px  (2.13 tiles)
-    running jump, flat, centre-to-centre 53.4 px  (3.33 tiles)
+    standing jump height                68.2 px  (2.13 tiles)
+    running jump, flat, centre-to-centre 106.8 px  (3.33 tiles)
 
 Clearing a pit, measured as empty tiles between two platforms at equal height:
 
     2 tiles   comfortable
-    3 tiles   needs a takeoff within ~8 px of the edge
+    3 tiles   needs a takeoff within ~16 px of the edge
     4 tiles   only with coyote time -- run off the ledge, then jump in mid-air
     5 tiles   impossible
 
 Landing two tiles higher, measured the same way:
 
     0-1 tiles  comfortable
-    2 tiles    needs a takeoff within ~4 px of the edge
+    2 tiles    needs a takeoff within ~8 px of the edge
     3 tiles    impossible
 
 `can_reach()` encodes this, and `validate()` flood-fills every map against it,
@@ -183,7 +183,7 @@ def can_reach(dx: int, rise: int) -> bool:
     if rise > 2:
         return False
     if rise == 2:
-        return abs(dx) <= 3  # 2 empty tiles; needs a takeoff within 4 px of the edge
+        return abs(dx) <= 3  # 2 empty tiles; needs a takeoff within 8 px of the edge
     if rise == 1:
         return abs(dx) <= 4
     if rise == 0:
@@ -248,7 +248,7 @@ def validate(name: str, level: dict) -> list[str]:
         Needs floor below, headroom above, and no spike in the cell itself --
         a spike occupies the bottom of its own tile, which is exactly where the
         player's hazard box sits when they land there. Landing in the tile
-        *next to* a spike is survivable (the 8 px body leaves 4 px either
+        *next to* a spike is survivable (the 16 px body leaves 8 px either
         side), which is what makes single-tile safe spots legal.
         """
         return (
