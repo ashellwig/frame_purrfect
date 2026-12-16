@@ -8,7 +8,7 @@ same builds to itch.io.
 
 ## 1. Point the game at production
 
-There is nothing to flip in code. `supabase_config.gd` has `TARGET := Target.AUTO`,
+There is nothing to flip in code. `backend/supabase_config.gd` has `TARGET := Target.AUTO`,
 which means the editor talks to the local stack and **any exported build talks to
 the hosted project**. The release workflow fails if `TARGET` is anything else.
 
@@ -38,7 +38,7 @@ each is to bite:
 
 Then one manual pass against production, because CI cannot do it:
 
-1. Temporarily set `const TARGET := Target.CLOUD` in `supabase_config.gd`.
+1. Temporarily set `const TARGET := Target.CLOUD` in `backend/supabase_config.gd`.
 2. Run the game, sign up with an address you can read, type the code, confirm
    the menu shows `[verified]`.
 3. Submit a run and check it on the global board; try Google sign-in.

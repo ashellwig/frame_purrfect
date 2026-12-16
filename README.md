@@ -4,6 +4,31 @@ This is a fodian-style game designed to be frustrating after the first two
 levels, where the player will need to try over and over again to know which
 part of each platform is actually safe.
 
+## Project Layout
+
+Organised by feature, following Godot's
+[project organization](https://docs.godotengine.org/en/stable/tutorials/best_practices/project_organization.html)
+guidance: a scene, its script and its art live together, so deleting or reusing
+a feature is one folder. File names are `snake_case`.
+
+| Folder | What lives there |
+| --- | --- |
+| `actors/cat/` | The player: scene, script, the three movement-tuning resources and both coat sprite sheets |
+| `collectibles/` | Fish and heart pickups, with their sprites and the shared `collectible.gd` |
+| `hazards/` | Spikes and the hazard area |
+| `levels/` | `world.gd`/`world.tscn` (the level base scene), all five levels, the tile map and its tile sheets |
+| `ui/` | One `.gd`/`.tscn` pair per screen; `ui/theme/` holds the themes and the font |
+| `core/` | Autoloads with no network or save-file ties: `Events`, `RunState`, `Settings` |
+| `backend/` | Everything that talks to Supabase: `Supabase`, `SupabaseConfig`, the Google loopback listener and the leaderboard |
+| `tests/` | Headless checks and screenshot tools (excluded from exports) |
+| `tools/` | Python generators for levels, art and the icon (not part of the game) |
+| `art/` | Source and reference art (excluded from exports) |
+| `supabase/` | Database migrations, email templates and production notes |
+| `itch/` | itch.io page copy and screenshots |
+| `addons/` | Third-party plugins, kept apart as the guide recommends |
+
+`icon.png` stays at the root because Godot expects the project icon there.
+
 ## Local Development
 
 ### Dependencies
@@ -76,9 +101,23 @@ python3 -I tools/build_levels.py
 ```
 
 Edit the maps at the top of that file and re-run it to regenerate
-`level_three.tscn` through `level_five.tscn`. Autotiling, spike placement and
+`levels/level_three.tscn` through `levels/level_five.tscn`. Autotiling, spike placement and
 the `next_level` chain are all derived from the map, so the generated scenes
 should not be edited by hand — changes there will be overwritten.
+
+**Every level must be at least 30 × 17 tiles.** The viewport is 960×540 and
+tiles are 32 px, so 30.00 × 16.88 tiles are on screen at once. `levels/world.gd` clamps
+the camera to the tilemap's used rect, and a room smaller than the screen on
+either axis shows black outside its own walls. The generator refuses a map under
+that size, and `tests/level_framing.tscn` checks all five scenes, hand-drawn ones
+included. Grow a room by adding sky rows or empty columns, never by moving
+existing geometry — every jump is tuned individually.
+
+Levels one and two only exist as a tile byte array, so
+[`tools/frame_hand_levels.py`](tools/frame_hand_levels.py) grows them without
+touching any existing tile. Keep terrain on the inherited `LevelTileMap` node:
+`levels/world.gd` reads that one by name, and terrain on any other layer leaves the
+camera with no limits.
 
 The script's `MOVEMENT NOTES` docstring records the player's jump envelope as
 measured in-engine (how wide a pit is clearable, how far a two-tile climb can
@@ -88,44 +127,53 @@ impossible fails the build instead of shipping.
 
 ### Authoring the Character Sprite
 
-The cat lives at `cat_sprite.png`: a 240x20 sheet of ten 24x20 frames
-(2 idle, 6 run, 2 jump), drawn at the game's native resolution so it stays
-crisp next to the 16 px tiles.
+There is one sheet per coat — `actors/cat/cat_sprite_orange_tabby.png` and
+`actors/cat/cat_sprite_tortoiseshell.png` — each 480x40: ten 48x40 frames (2 idle, 6 run,
+2 jump), at the game's 2× art scale so it sits crisply beside the 32 px tiles.
+The app icon is the tabby's first idle frame, built by `tools/make_icon.py`.
 
-To edit it in [Pixelorama](https://orama-interactive.itch.io/pixelorama):
+To edit one in [Pixelorama](https://orama-interactive.itch.io/pixelorama):
 
-1. **File → Import → Spritesheet (new project)**, pick `cat_sprite.png`, and
-   set it to **10 horizontal frames, 1 vertical**. Opening the PNG directly
-   works too, but gives you one flat 240x20 image instead of ten frames.
-2. Draw. The palette is four colours on purpose — white for the near side of
-   the body, `#9696 9e` grey for the far legs, black for the eye and nose, and
-   transparent. Keep the paws on the bottom row: `cat.tscn` positions the
-   sprite 10 px above the body origin and assumes the feet sit at the frame's
-   bottom edge.
-3. **File → Export**, as a horizontal spritesheet, over `cat_sprite.png`.
-   Godot reimports on focus; the frame regions in `cat.tscn` are fixed, so
-   nothing else needs updating as long as the frame count and order hold.
+1. **File → Import → Spritesheet (new project)**, pick the sheet, and set it to
+   **10 horizontal frames, 1 vertical**. Opening the PNG directly works too,
+   but gives you one flat 480x40 image instead of ten frames.
+2. Draw. Keep the paws on the bottom row: `actors/cat/cat.tscn` places the sprite above
+   the body origin and assumes the feet sit at the frame's bottom edge. Colours
+   come from `tools/coats.py`, where each coat maps roles (base, shadow,
+   marking) to colours.
+3. **File → Export**, as a horizontal spritesheet, over the same file. Godot
+   reimports on focus; the frame regions in `actors/cat/cat.tscn` are fixed, so nothing
+   else needs updating as long as the frame count and order hold.
 
-Individual frames are also written to `art/cat_frames/` if you would rather
-work on one pose at a time, alongside blown-up previews for checking the
-silhouette.
+Individual frames and previews are in `art/cat_frames/`.
 
-`tools/draw_cat.py` regenerates the sheet from scratch. It is how the current
-art was produced — the torso is hand-placed ASCII and the legs are generated
-from a walk-cycle phase. **Running it overwrites `cat_sprite.png`**, so once
-you start drawing in Pixelorama, stop running it.
+**Do not run `tools/draw_cat.py` without checking it first.** It still draws
+24x20 frames, from before the 2× art pass, so running it would overwrite the
+two 480x40 sheets with half-size art. The torso is hand-placed ASCII and the
+legs come from a walk-cycle phase, which is how the original sheets were made.
 
-The fish collectible works the same way: `fish.png` is a 16x16 sprite that
-`tools/draw_fish.py` regenerates, with a preview at `art/fish_preview.png`.
+The fish collectible works the same way: `collectibles/fish.png` is now 32x32, and
+`tools/draw_fish.py` is the generator, with a preview at `art/fish_preview.png`
+(check its output size before overwriting, for the same reason).
 Both scripts share `tools/pixelart.py` for the palette and raster helpers, so
 the cat, the fish and the heart stay a matched set — white fill, black
 outline, no anti-aliasing.
+
+### Releasing
+
+A release is a git tag: push `v0.1.0` and
+[`release.yml`](.github/workflows/release.yml) builds Linux, Windows and macOS,
+creates the GitHub release and pushes the same builds to itch.io. Exported builds
+talk to the hosted Supabase project, so `TARGET` in `backend/supabase_config.gd` must be
+`Target.AUTO` when you tag — the workflow refuses anything else. See
+[`RELEASING.md`](RELEASING.md) for the one-time setup and the known rough edges
+(unsigned builds, no Windows `.exe` icon).
 
 ### Controls and Flow
 
 Escape pauses, with Resume and Main Menu. The pause overlay runs with
 `process_mode = ALWAYS` so it still receives input while the tree is paused --
-`world.gd` cannot own that itself, because its children inherit its process mode
+`levels/world.gd` cannot own that itself, because its children inherit its process mode
 and the cat would keep moving. It refuses to open when the tree is *already*
 paused, which is how it stays out of the way of the countdown and the
 level-completed screen without needing to know about either.
@@ -156,11 +204,11 @@ swap the file for a request. A `SCHEMA_VERSION` is written alongside the
 entries so a migration can tell old local files apart, and the loader tolerates
 a truncated or hand-edited file rather than taking the game down.
 
-Pickups are **not** freed when collected — `collectible.gd` hides them and
-disables monitoring, and `world.gd` hands them all back when the player dies.
+Pickups are **not** freed when collected — `collectibles/collectible.gd` hides them and
+disables monitoring, and `levels/world.gd` hands them all back when the player dies.
 Dying sends you to the start of the level, so without that you could gather
 three of four fish, die, and finish the level by grabbing one fish from the
-spawn point. `world.gd` owns the counting and the win condition; the pickups
+spawn point. `levels/world.gd` owns the counting and the win condition; the pickups
 only report that they were touched.
 
 ## Contributing

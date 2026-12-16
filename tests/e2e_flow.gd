@@ -44,7 +44,7 @@ func _ready() -> void:
 	Leaderboard.clear()
 
 	# ------------------------------------------------ signed out, start menu
-	var menu: Node = await _open("res://start_menu.tscn")
+	var menu: Node = await _open("res://ui/start_menu.tscn")
 	_check("account button invites sign-in",
 			menu.get_node("%AccountButton").text, "Sign In")
 	_check("status explains offline play",
@@ -52,7 +52,7 @@ func _ready() -> void:
 	await _close(menu)
 
 	# ------------------------------------------------ signed out, the two tabs
-	var lb: Node = await _open("res://leaderboard_screen.tscn")
+	var lb: Node = await _open("res://ui/leaderboard_screen.tscn")
 	_check("signed out opens the local tab",
 			lb.get_node("%LocalButton").button_pressed, true)
 	await lb._show_source(Leaderboard.Source.GLOBAL)
@@ -67,7 +67,7 @@ func _ready() -> void:
 	var crypto := Crypto.new()
 	var password := "Aa1!%s" % Marshalls.raw_to_base64(crypto.generate_random_bytes(18))
 
-	var auth: Node = await _open("res://auth_screen.tscn")
+	var auth: Node = await _open("res://ui/auth_screen.tscn")
 	auth.get_node("%EmailEdit").text = "not-an-email"
 	auth.get_node("%PasswordEdit").text = password
 	await auth._attempt(true)
@@ -97,7 +97,7 @@ func _ready() -> void:
 	_check("sign-out button appears", auth.get_node("%SignOutButton").visible, true)
 	await _close(auth)
 
-	var menu2: Node = await _open("res://start_menu.tscn")
+	var menu2: Node = await _open("res://ui/start_menu.tscn")
 	# Verified means there is nothing left to do on the account screen, so the
 	# button goes away entirely and sign-out moves onto the menu.
 	_check("account button hidden once verified",
@@ -116,7 +116,7 @@ func _ready() -> void:
 		RunState.finish_level(splits[i], fish[i])
 	_check("run totals 11 fish", RunState.total_collectibles(), 11)
 
-	var done: Node = await _open("res://completion_screen.tscn")
+	var done: Node = await _open("res://ui/completion_screen.tscn")
 	done.get_node("%NameEdit").text = "Mittens"
 	await done._submit()
 	var result: String = str(done.get_node("%ResultLabel").text)
@@ -127,7 +127,7 @@ func _ready() -> void:
 	await _close(done)
 
 	# ------------------------------------------------ it shows on the board
-	var lb2: Node = await _open("res://leaderboard_screen.tscn")
+	var lb2: Node = await _open("res://ui/leaderboard_screen.tscn")
 	for _i in 60:
 		if lb2.get_node("%EntryGrid").visible:
 			break

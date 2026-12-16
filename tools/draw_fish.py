@@ -5,7 +5,7 @@ Run from the project root:
 
     python3 -I tools/draw_fish.py
 
-Writes `fish.png` (16x16, what `fish.tscn` shows) and a blown-up preview to
+Writes `collectibles/fish.png` (16x16, what `collectibles/fish.tscn` shows) and a blown-up preview to
 `art/fish_preview.png`.
 
 16x16 with a white fill and a black outline matches the heart and the bone it
@@ -54,11 +54,11 @@ def build() -> list[list[str]]:
 
 def main() -> int:
     img = to_image(build())
-    img.save(ROOT / "fish.png")
+    img.save(ROOT / "collectibles/fish.png")
     art = ROOT / "art"
     art.mkdir(exist_ok=True)
     inspect(img).convert("RGB").save(art / "fish_preview.png")
-    print(f"wrote fish.png ({img.size[0]}x{img.size[1]})")
+    print(f"wrote collectibles/fish.png ({img.size[0]}x{img.size[1]})")
     return 0
 
 

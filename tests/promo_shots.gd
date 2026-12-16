@@ -81,7 +81,7 @@ func _seed_leaderboard() -> void:
 
 
 func _shoot_title() -> void:
-	var menu: Node = (load("res://start_menu.tscn") as PackedScene).instantiate()
+	var menu: Node = (load("res://ui/start_menu.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(menu)
 	await _settle(20)
 	_capture("title")
@@ -91,7 +91,7 @@ func _shoot_title() -> void:
 
 ## Where to stand the cat for the gameplay shot, in level-four world pixels.
 ##
-## world.gd now clamps the camera to the map, so the framing no longer depends
+## levels/world.gd now clamps the camera to the map, so the framing no longer depends
 ## only on the cat -- but the cat still decides which part of the map is on
 ## screen. (11, 14) is the ledge halfway up the staircase: a heart one tile
 ## left, a spike one tile right, and the rest of the climb above.
@@ -104,10 +104,10 @@ const TILE := 32
 
 func _shoot_gameplay() -> void:
 	# Level four: past the checkpoint, where the spike layout gets mean.
-	var level: Node = (load("res://level_four.tscn") as PackedScene).instantiate()
+	var level: Node = (load("res://levels/level_four.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(level)
 
-	# world.gd pauses the tree for a fade and a three-second countdown, and the
+	# levels/world.gd pauses the tree for a fade and a three-second countdown, and the
 	# shot is not of a dimmed screen with "Start in 3" across it. Wait it out,
 	# then force the state it ends in rather than trusting the timing.
 	var waited: int = 0
@@ -144,7 +144,7 @@ func _shoot_gameplay() -> void:
 
 
 func _shoot_leaderboard() -> void:
-	var board: Node = (load("res://leaderboard_screen.tscn") as PackedScene).instantiate()
+	var board: Node = (load("res://ui/leaderboard_screen.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(board)
 	await _settle(24)
 	_capture("leaderboard")

@@ -9,9 +9,9 @@ func _shoot(name: String) -> void:
 func _ready() -> void:
 	await get_tree().process_frame
 	await Supabase.sign_out()
-	for item in [["res://profile_screen.tscn", "profile"],
-			["res://start_menu.tscn", "menu"],
-			["res://level_four.tscn", "level"]]:
+	for item in [["res://ui/profile_screen.tscn", "profile"],
+			["res://ui/start_menu.tscn", "menu"],
+			["res://levels/level_four.tscn", "level"]]:
 		var scene: Node = (load(item[0]) as PackedScene).instantiate()
 		get_tree().root.add_child(scene)
 		await _shoot(item[1])

@@ -28,7 +28,7 @@ RIM_WIDTH = 8
 
 
 def main() -> None:
-    sheet = Image.open(ROOT / "cat_sprite_orange_tabby.png").convert("RGBA")
+    sheet = Image.open(ROOT / "actors/cat/cat_sprite_orange_tabby.png").convert("RGBA")
     cat = sheet.crop(FRAME)
     cat = cat.resize((cat.width * SCALE, cat.height * SCALE), Image.NEAREST)
 

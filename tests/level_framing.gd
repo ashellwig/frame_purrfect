@@ -4,7 +4,7 @@ extends Node
 ## Run with:
 ##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . tests/level_framing.tscn
 ##
-## `world.gd::_frame_camera()` clamps the camera to the tilemap's used rect. If
+## `levels/world.gd::_frame_camera()` clamps the camera to the tilemap's used rect. If
 ## that rect is smaller than the viewport on an axis, the camera cannot fill the
 ## frame on that axis and the clear colour -- black -- shows outside the room's
 ## own walls. That is what happened when the viewport went from 384x216 to
@@ -17,15 +17,15 @@ extends Node
 ##
 ## It also fails a level whose `LevelTileMap` is empty. Level one used to carry
 ## its terrain on a second, instanced layer called `LevelTileMap2`, which left
-## `world.gd` reading the empty inherited one, bailing out, and setting no
+## `levels/world.gd` reading the empty inherited one, bailing out, and setting no
 ## camera limits at all.
 
 const LEVELS := [
-	"res://level_one.tscn",
-	"res://level_two.tscn",
-	"res://level_three.tscn",
-	"res://level_four.tscn",
-	"res://level_five.tscn",
+	"res://levels/level_one.tscn",
+	"res://levels/level_two.tscn",
+	"res://levels/level_three.tscn",
+	"res://levels/level_four.tscn",
+	"res://levels/level_five.tscn",
 ]
 
 
@@ -55,7 +55,7 @@ func _check(path: String, view: Vector2) -> int:
 		if layer.name == "LevelTileMap":
 			named = layer
 		elif layer.get_used_cells().size() > 0:
-			problems.append("terrain on '%s', which world.gd does not read" % layer.name)
+			problems.append("terrain on '%s', which levels/world.gd does not read" % layer.name)
 
 	if named == null:
 		problems.append("no LevelTileMap")

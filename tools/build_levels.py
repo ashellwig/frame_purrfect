@@ -15,14 +15,14 @@ Each map uses one tile per character:
     P  player spawn, standing on the tile below
 
 Mixing fish and hearts in one level is rejected as a style rule, not a
-correctness one: world.gd counts everything in the "Collectibles" group and
+correctness one: levels/world.gd counts everything in the "Collectibles" group and
 ends the level when all of them are gathered, whatever kind they are.
 
 FRAMING
 -------
 Every map must be at least 30 tiles wide and 17 tiles tall, because the
 viewport is 960x540 and tiles are 32 px: 960/32 = 30.00 and 540/32 = 16.88
-tiles are on screen at once. `world.gd::_frame_camera()` clamps the camera to
+tiles are on screen at once. `levels/world.gd::_frame_camera()` clamps the camera to
 the tilemap's used rect, and a rect smaller than the viewport on either axis
 leaves the clear colour -- black -- showing *outside* the room's own walls.
 The border of '#' puts the used rect at the full map bounds, so the map's
@@ -35,7 +35,7 @@ jump, and the difficulty here is tuned per jump.
 MOVEMENT NOTES
 --------------
 Every number here was brute-forced in the engine against
-default_movement_data.tres (jump_velocity -500, gravity_scale 1 against a
+actors/cat/default_movement_data.tres (jump_velocity -500, gravity_scale 1 against a
 default_gravity of 1960, speed 200) by driving the real player over test
 geometry, not estimated from the equations:
 
@@ -172,28 +172,28 @@ LEVEL_FIVE = """\
 
 LEVELS = [
     {
-        "file": "level_three.tscn",
+        "file": "levels/level_three.tscn",
         "root": "LevelThree",
         "map": LEVEL_THREE,
-        "next_level": "res://level_four.tscn",
+        "next_level": "res://levels/level_four.tscn",
         "level_number": 3,
     },
     {
-        "file": "level_four.tscn",
+        "file": "levels/level_four.tscn",
         "root": "LevelFour",
         "map": LEVEL_FOUR,
-        "next_level": "res://level_five.tscn",
+        "next_level": "res://levels/level_five.tscn",
         "level_number": 4,
         # Level three is the checkpoint: failing past it costs the whole stretch.
-        "death_restarts_at": "res://level_three.tscn",
+        "death_restarts_at": "res://levels/level_three.tscn",
     },
     {
-        "file": "level_five.tscn",
+        "file": "levels/level_five.tscn",
         "root": "LevelFive",
         "map": LEVEL_FIVE,
-        "next_level": None,  # world.gd falls through to the completion screen
+        "next_level": None,  # levels/world.gd falls through to the completion screen
         "level_number": 5,
-        "death_restarts_at": "res://level_three.tscn",
+        "death_restarts_at": "res://levels/level_three.tscn",
     },
 ]
 
@@ -367,7 +367,7 @@ def build_scene(level: dict, spec: dict, table) -> str:
     checkpoint: str | None = spec.get("death_restarts_at")
 
     ext: list[str] = [
-        f'[ext_resource type="PackedScene" uid="{WORLD_UID}" path="res://world.tscn" id="1_world"]'
+        f'[ext_resource type="PackedScene" uid="{WORLD_UID}" path="res://levels/world.tscn" id="1_world"]'
     ]
     if next_level:
         ext.append(
@@ -375,15 +375,15 @@ def build_scene(level: dict, spec: dict, table) -> str:
         )
     if level["spikes"]:
         ext.append(
-            f'[ext_resource type="PackedScene" uid="{SPIKES_UID}" path="res://spikes.tscn" id="3_spikes"]'
+            f'[ext_resource type="PackedScene" uid="{SPIKES_UID}" path="res://hazards/spikes.tscn" id="3_spikes"]'
         )
     if level["fish"]:
         ext.append(
-            f'[ext_resource type="PackedScene" uid="{FISH_UID}" path="res://fish.tscn" id="4_fish"]'
+            f'[ext_resource type="PackedScene" uid="{FISH_UID}" path="res://collectibles/fish.tscn" id="4_fish"]'
         )
     if level["hearts"]:
         ext.append(
-            f'[ext_resource type="PackedScene" uid="{HEART_UID}" path="res://heart.tscn" id="5_heart"]'
+            f'[ext_resource type="PackedScene" uid="{HEART_UID}" path="res://collectibles/heart.tscn" id="5_heart"]'
         )
 
     sx, sy = level["spawn"]
@@ -397,7 +397,7 @@ def build_scene(level: dict, spec: dict, table) -> str:
         nodes.append('next_level = ExtResource("2_next")')
     nodes.append(f'level_number = {spec["level_number"]}')
     if checkpoint:
-        # A path, not an ext_resource: see world.gd's death_restarts_at note.
+        # A path, not an ext_resource: see levels/world.gd's death_restarts_at note.
         nodes.append(f'death_restarts_at = "{checkpoint}"')
     nodes.append("")
     nodes.append('[node name="Cat" parent="." index="0"]')
@@ -432,7 +432,7 @@ def build_scene(level: dict, spec: dict, table) -> str:
 
 
 def main() -> int:
-    table = load_autotile_table(str(ROOT / "level_tile_map.tscn"))
+    table = load_autotile_table(str(ROOT / "levels/level_tile_map.tscn"))
 
     all_warnings: list[str] = []
     for spec in LEVELS:

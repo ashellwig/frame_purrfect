@@ -76,7 +76,7 @@ func _ready() -> void:
 		"Abcdefgh1": "password needs a symbol, such as !",
 		"Abcdefg1!": "",
 	}
-	var screen_script: GDScript = load("res://auth_screen.gd")
+	var screen_script: GDScript = load("res://ui/auth_screen.gd")
 	for candidate: String in policy:
 		_check("policy: %s" % candidate,
 				screen_script.password_problem(candidate), policy[candidate])
@@ -109,7 +109,7 @@ func _ready() -> void:
 	_check("pending address cleared", Supabase.pending_email, "")
 
 	# ---------------------------------------------- the menu reflects it
-	var menu: Node = (load("res://start_menu.tscn") as PackedScene).instantiate()
+	var menu: Node = (load("res://ui/start_menu.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child(menu)
 	await get_tree().process_frame
 	await get_tree().process_frame

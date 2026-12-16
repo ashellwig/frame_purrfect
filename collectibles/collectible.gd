@@ -1,0 +1,48 @@
+class_name Collectible
+extends Area2D
+## Shared behaviour for every pickup (fish, heart).
+##
+## Collecting does NOT free the node. Dying resets the level back to the start,
+## so a collected pickup has to be able to come back -- otherwise you could
+## gather three of four fish, die, and then finish the level by grabbing a
+## single fish from the spawn point.
+##
+## `levels/world.gd` owns the counting and the restoring; this script only reports that
+## it was touched.
+
+## Every pickup joins this group so levels/world.gd can find them without caring which
+## kind they are.
+const GROUP := "Collectibles"
+
+var collected: bool = false
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+
+
+## Mark as collected and hide it, keeping the node alive so it can come back.
+func collect() -> void:
+	if collected:
+		return
+
+	collected = true
+	hide()
+	# Deferred: Godot will not let a body_entered handler flip monitoring during
+	# the same physics flush.
+	set_deferred("monitoring", false)
+	Events.collectible_collected.emit()
+
+
+## Put the pickup back, for when the player dies and the level resets.
+func restore() -> void:
+	if not collected:
+		return
+
+	collected = false
+	show()
+	set_deferred("monitoring", true)
+
+
+func _on_body_entered(_body: Node2D) -> void:
+	collect()

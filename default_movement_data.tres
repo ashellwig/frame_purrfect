@@ -1,7 +1,0 @@
-[gd_resource type="Resource" script_class="PlayerMovementData" format=3 uid="uid://crxkv4smf1f8b"]
-
-[ext_resource type="Script" uid="uid://b7bdq8hur2yob" path="res://player_movement_data.gd" id="1_l4pkd"]
-
-[resource]
-script = ExtResource("1_l4pkd")
-metadata/_custom_type_script = "uid://b7bdq8hur2yob"

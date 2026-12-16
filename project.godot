@@ -18,12 +18,12 @@ config/icon="res://icon.png"
 
 [autoload]
 
-Settings="*res://settings.gd"
-Events="*res://events.gd"
-LevelTransition="*res://level_transition.tscn"
-RunState="*res://run_state.gd"
-Supabase="*res://supabase.gd"
-Leaderboard="*res://leaderboard.gd"
+Settings="*res://core/settings.gd"
+Events="*res://core/events.gd"
+LevelTransition="*res://ui/level_transition.tscn"
+RunState="*res://core/run_state.gd"
+Supabase="*res://backend/supabase.gd"
+Leaderboard="*res://backend/leaderboard.gd"
 
 [debug]
 

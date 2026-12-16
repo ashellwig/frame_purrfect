@@ -11,7 +11,7 @@ and only exist as a `tile_map_data` byte array, which is why they need this.
 
 WHY
 ---
-`world.gd::_frame_camera()` clamps the camera to the tilemap's used rect. The
+`levels/world.gd::_frame_camera()` clamps the camera to the tilemap's used rect. The
 viewport is 960x540 with 32 px tiles, so 30.00 x 16.88 tiles are on screen; a
 used rect smaller than that on either axis cannot fill the frame and the clear
 colour -- black -- shows outside the room's own walls. Level one was 28x12 and
@@ -52,7 +52,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MIN_TILES_WIDE = 30
 MIN_TILES_TALL = 17
 
-LEVELS = ["level_one.tscn", "level_two.tscn"]
+LEVELS = ["levels/level_one.tscn", "levels/level_two.tscn"]
 
 DATA_RE = re.compile(r'tile_map_data = PackedByteArray\("([^"]*)"\)')
 
@@ -109,7 +109,7 @@ def frame_cells(
 
 
 def main() -> int:
-    table = load_autotile_table(str(ROOT / "level_tile_map.tscn"))
+    table = load_autotile_table(str(ROOT / "levels/level_tile_map.tscn"))
     changed = 0
 
     for name in LEVELS:

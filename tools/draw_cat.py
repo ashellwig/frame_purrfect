@@ -7,12 +7,12 @@ Run from the project root:
 
 Writes one sheet per coat:
 
-  * `cat_sprite_orange_tabby.png`
-  * `cat_sprite_tortoiseshell.png`
+  * `actors/cat/cat_sprite_orange_tabby.png`
+  * `actors/cat/cat_sprite_tortoiseshell.png`
   * `art/cat_frames/<coat>/<name>.png`  -- one file per frame, for Pixelorama
   * `art/cat_frames/<coat>/preview_*`   -- blown-up previews for eyeballing
 
-Frames are 24x20 with the paws on the bottom row, so `cat.tscn` shows them at
+Frames are 24x20 with the paws on the bottom row, so `actors/cat/cat.tscn` shows them at
 scale 1.0 with the sprite offset 10 px above the body origin.
 
 Characters in the grids name a *role*, not a colour -- see `tools/coats.py`.
@@ -400,7 +400,7 @@ def inspect(img: Image.Image, scale: int = 18) -> Image.Image:
     return canvas
 
 
-# Frame order on the sheet; cat.tscn slices it with these indices.
+# Frame order on the sheet; actors/cat/cat.tscn slices it with these indices.
 SHEET_ORDER = [("idle", 2), ("run", 6), ("jump", 2)]
 
 
@@ -416,7 +416,7 @@ def main() -> int:
             img = frames[name][i]
             sheet.alpha_composite(img, (index * FRAME_W, 0))
             img.save(out / f"{name}_{i}.png")
-        sheet.save(ROOT / f"cat_sprite_{coat}.png")
+        sheet.save(ROOT / "actors" / "cat" / f"cat_sprite_{coat}.png")
 
         inspect(sheet, 8).convert("RGB").save(out / "preview_sheet.png")
         inspect(frames["idle"][0]).convert("RGB").save(out / "preview_grid.png")

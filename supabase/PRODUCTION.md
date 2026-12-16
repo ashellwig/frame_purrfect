@@ -191,10 +191,10 @@ afternoon before.
 
 ### What the game does
 
-`supabase.gd` → `sign_in_with_google()`:
+`backend/supabase.gd` → `sign_in_with_google()`:
 
 1. Binds `127.0.0.1` on the first free port of 8123–8127 and picks a random
-   path (`oauth_loopback.gd`).
+   path (`backend/oauth_loopback.gd`).
 2. Generates a PKCE verifier and opens
    `/auth/v1/authorize?provider=google&redirect_to=<loopback>&code_challenge=…`
    in the player's browser.
@@ -217,7 +217,7 @@ authenticated request, gets the consent URL back as JSON, and opens that.
 Local is tested automatically — `tests/e2e_verify.tscn` reads the real code out
 of Mailpit. Production has no equivalent, so it needs one manual pass:
 
-1. Set `TARGET` in `supabase_config.gd` to `Target.CLOUD`.
+1. Set `TARGET` in `backend/supabase_config.gd` to `Target.CLOUD`.
 2. Run the game, create an account with a real address you can read.
 3. Confirm the code arrives, lands in the inbox rather than spam, and that
    typing it flips the menu badge to `[verified]`.

@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: grep -qE '^const TARGET := Target\.AUTO$' supabase_config.gd
+      - run: grep -qE '^const TARGET := Target\.AUTO$' backend/supabase_config.gd
 
   # The same check + export matrix that runs on every pull request.
   build:

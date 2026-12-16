@@ -1,0 +1,135 @@
+[gd_scene format=3 uid="uid://b0r4rsjac7a2f"]
+
+[ext_resource type="Script" uid="uid://dkb62n55tm6po" path="res://levels/world.gd" id="1_f3sb7"]
+[ext_resource type="PackedScene" uid="uid://i0lc8hayn6gr" path="res://actors/cat/cat.tscn" id="2_036b0"]
+[ext_resource type="PackedScene" uid="uid://ceubtmkas0vwp" path="res://ui/level_completed.tscn" id="5_036b0"]
+[ext_resource type="PackedScene" uid="uid://csjha4u7af6ul" path="res://levels/level_tile_map.tscn" id="6_dwbse"]
+[ext_resource type="PackedScene" path="res://ui/pause_screen.tscn" id="7_pause"]
+
+[sub_resource type="Animation" id="Animation_036b0"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("CanvasLayer/StartIn/CenterContainer/StartInLabel:text")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": ["Start in 3"]
+}
+
+[sub_resource type="Animation" id="Animation_aqk2v"]
+resource_name = "countdown"
+length = 3.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("CanvasLayer/StartIn/CenterContainer/StartInLabel:text")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1, 2),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": ["Start in 3", "Start in 2", "Start in 1"]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_dwbse"]
+_data = {
+&"RESET": SubResource("Animation_036b0"),
+&"countdown": SubResource("Animation_aqk2v")
+}
+
+[node name="World" type="Node2D" unique_id=1836729632]
+script = ExtResource("1_f3sb7")
+
+[node name="Cat" parent="." unique_id=1562062796 instance=ExtResource("2_036b0")]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1271643670]
+
+[node name="LevelCompleted" parent="CanvasLayer" unique_id=1003092300 instance=ExtResource("5_036b0")]
+visible = false
+
+[node name="PauseScreen" parent="CanvasLayer" instance=ExtResource("7_pause")]
+visible = false
+
+[node name="StartIn" type="ColorRect" parent="CanvasLayer" unique_id=1833331752]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.537255)
+
+[node name="CenterContainer" type="CenterContainer" parent="CanvasLayer/StartIn" unique_id=659253369]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="StartInLabel" type="Label" parent="CanvasLayer/StartIn/CenterContainer" unique_id=1304583387]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start in 3"
+
+[node name="CenterContainer" type="CenterContainer" parent="CanvasLayer" unique_id=1585364028]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 16
+offset_bottom = 32
+grow_horizontal = 2
+
+[node name="LevelTimeLable" type="Label" parent="CanvasLayer/CenterContainer" unique_id=1465423572]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 16
+vertical_alignment = 1
+
+[node name="FishCounter" type="VBoxContainer" parent="CanvasLayer" unique_id=1900000001]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -144
+offset_top = 12
+offset_right = -12
+offset_bottom = 56
+grow_horizontal = 0
+theme_override_constants/separation = 2
+
+[node name="FishCountLabel" type="Label" parent="CanvasLayer/FishCounter" unique_id=1900000002]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 16
+text = "FISH 0/0"
+horizontal_alignment = 2
+
+[node name="RunCountLabel" type="Label" parent="CanvasLayer/FishCounter" unique_id=1900000003]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 16
+text = "RUN 0"
+horizontal_alignment = 2
+
+[node name="LevelTileMap" parent="." unique_id=817774671 instance=ExtResource("6_dwbse")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1912337085]
+process_mode = 3
+libraries/ = SubResource("AnimationLibrary_dwbse")
+
+[connection signal="next_level" from="CanvasLayer/LevelCompleted" to="." method="_on_level_completed_next_level"]
+[connection signal="retry" from="CanvasLayer/LevelCompleted" to="." method="_on_level_completed_retry"]
+[connection signal="exit_to_menu" from="CanvasLayer/PauseScreen" to="." method="_on_pause_screen_exit_to_menu"]

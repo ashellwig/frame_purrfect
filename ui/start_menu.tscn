@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://mjt4vvqst1tw"]
+
+[ext_resource type="Script" uid="uid://b4v2q3ru6fp7s" path="res://ui/start_menu.gd" id="1_jwbto"]
+
+[node name="StartMenu" type="CenterContainer" unique_id=629596754]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_jwbto")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=2081742286]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="VBoxContainer" unique_id=1495195779]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_font_sizes/font_size = 48
+text = "Frame Purrfect"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="VBoxContainer" unique_id=1975415999]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
+theme_override_font_sizes/font_size = 16
+text = "Nine lives will not be enough"
+horizontal_alignment = 1
+
+[node name="TitleSpacer" type="Control" parent="VBoxContainer" unique_id=392574900]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+
+[node name="StartGameButton" type="Button" parent="VBoxContainer" unique_id=1387085698]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start Game"
+
+[node name="LeaderboardButton" type="Button" parent="VBoxContainer" unique_id=1900000011]
+layout_mode = 2
+text = "Leaderboard"
+
+[node name="AccountButton" type="Button" parent="VBoxContainer" unique_id=905239649]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sign In"
+
+[node name="ProfileButton" type="Button" parent="VBoxContainer"]
+layout_mode = 2
+text = "Profile"
+
+[node name="SignOutButton" type="Button" parent="VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sign Out"
+
+[node name="QuitButton" type="Button" parent="VBoxContainer" unique_id=509061781]
+layout_mode = 2
+text = "Quit"
+
+[node name="AccountStatus" type="Label" parent="VBoxContainer" unique_id=1381478560]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.45, 0.5, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+
+[connection signal="pressed" from="VBoxContainer/StartGameButton" to="." method="_on_start_game_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/LeaderboardButton" to="." method="_on_leaderboard_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/AccountButton" to="." method="_on_account_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/ProfileButton" to="." method="_on_profile_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/SignOutButton" to="." method="_on_sign_out_button_pressed"]
+[connection signal="pressed" from="VBoxContainer/QuitButton" to="." method="_on_quit_button_pressed"]

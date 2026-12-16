@@ -13,7 +13,7 @@ on it.
 
 Source shapes are taken from the existing sheets rather than redrawn: the
 autotiler in `tools/autotile.py` addresses tiles by atlas coordinate, and the
-peering bits baked into `level_tile_map.tscn` assume this exact arrangement. Any
+peering bits baked into `levels/level_tile_map.tscn` assume this exact arrangement. Any
 hand-redraw would have to reproduce the grid cell for cell to keep every level
 loading, so upscaling the proven layout and texturing it is both safer and
 closer to what the shapes already are.
@@ -111,26 +111,26 @@ def recolour(img: Image.Image, fill: tuple, edge: tuple, seed: int,
 
 def main() -> int:
     jobs = [
-        ("tileset.png", lambda im: texture_terrain(im, 1)),
-        ("slopes.png", lambda im: texture_terrain(im, 2)),
-        ("slopes_flipped.png", lambda im: texture_terrain(im, 3)),
+        ("levels/tileset.png", lambda im: texture_terrain(im, 1)),
+        ("levels/slopes.png", lambda im: texture_terrain(im, 2)),
+        ("levels/slopes_flipped.png", lambda im: texture_terrain(im, 3)),
         # Spikes are a hazard, so they stay cold and metallic rather than
         # joining the stone -- the player has to read them as "not terrain" in
         # a glance.
         (
-            "spikes.png",
+            "hazards/spikes.png",
             lambda im: recolour(im, (176, 182, 198, 255), (30, 32, 44, 255), 4,
                                 (214, 220, 232, 255)),
         ),
         # Collectibles keep a dark outline so they stay legible against both
         # the stone and the black sky.
         (
-            "fish.png",
+            "collectibles/fish.png",
             lambda im: recolour(im, (130, 190, 214, 255), (26, 38, 52, 255), 5,
                                 (176, 220, 236, 255)),
         ),
         (
-            "heart.png",
+            "collectibles/heart.png",
             lambda im: recolour(im, (214, 72, 88, 255), (48, 18, 26, 255), 6,
                                 (238, 110, 120, 255)),
         ),
@@ -144,7 +144,8 @@ def main() -> int:
 
     for name, fn in jobs:
         path = ROOT / name
-        source = source_dir / name
+        # art/source/ keeps flat copies; only the destination is in a feature folder.
+        source = source_dir / Path(name).name
         if not source.exists():
             Image.open(path).convert("RGBA").save(source)
             print(f"  (kept original {name} in art/source/)")

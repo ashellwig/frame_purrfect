@@ -40,7 +40,7 @@ func _ready() -> void:
 
 	# ------------------------------------------------ signed out: coat only
 	Settings.coat = "orange_tabby"
-	var anon_screen: Node = await _open("res://profile_screen.tscn")
+	var anon_screen: Node = await _open("res://ui/profile_screen.tscn")
 	_check("signed out hides the account section",
 			anon_screen.get_node("%AccountBox").visible, false)
 	_check("coat picker still works signed out",
@@ -101,7 +101,7 @@ func _ready() -> void:
 	# ------------------------------------------------ the screen adopts it
 	# The account's stored coat should win over whatever this machine had.
 	Settings.coat = "orange_tabby"
-	var screen: Node = await _open("res://profile_screen.tscn")
+	var screen: Node = await _open("res://ui/profile_screen.tscn")
 	for _i in 60:
 		if screen.get_node("%AccountBox").visible \
 				and not str(screen.get_node("%Subtitle").text).contains("Loading"):
