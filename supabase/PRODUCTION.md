@@ -20,39 +20,51 @@ custom SMTP is what lifts it, which is the main reason this matters.
 | --- | --- |
 | Sender email address | `no-reply@ashhellwig.com` |
 | Sender name | `Ash Hellwig` |
-| Host | `smtp.ionos.com` |
-| Port | `465` (implicit TLS) |
-| Username | the IONOS **mailbox** — see below |
-| Password | that mailbox's password, set in IONOS |
+| Host | `smtp-relay.brevo.com` |
+| Port | `587` |
+| Username | the SMTP **login** from Brevo (SMTP & API → SMTP), shaped like `xxxx@smtp-brevo.com` — not the account email |
+| Password | a Brevo **SMTP key** generated on that same page — not the account password, and not an `xkeysib-` API key |
 
-### Confirm the username before saving
+### Why Brevo and not IONOS
 
-The dashboard currently shows `ahellwig.dev@gmail.com` as the SMTP username
-against `smtp.ionos.com`. That pairing is very unlikely to authenticate: a
-hosted mail provider wants one of *its own* mailboxes, so this almost certainly
-needs to be `no-reply@ashhellwig.com` with the password set for that mailbox in
-the IONOS panel. Check the IONOS email details page to be sure — IONOS's own
-help pages for this moved and I could not load them to cite chapter and verse.
+`no-reply@ashhellwig.com` on IONOS is a **forward** (to the maintainer's Gmail),
+not a mailbox. A forward has no password, so `smtp.ionos.com` cannot
+authenticate it. Brevo sends on the domain's behalf instead; the IONOS forward
+stays, so replies and Brevo's sender-confirmation mail still reach a real inbox.
 
-Symptom if it is wrong: sign-up appears to succeed (the account is created) but
-no code ever arrives, because the send fails after the API has already
-responded. Authentication → Audit Logs is where that shows up.
+Symptom if the credentials are wrong: sign-up appears to succeed (the account is
+created) but no code ever arrives, because the send fails after the API has
+already responded. Authentication → Audit Logs is where that shows up, and
+Brevo's transactional logs show whether it got that far.
 
 ### Deliverability
 
-A brand-new domain sending transactional mail lands in spam by default. Before
-relying on this, add DNS records for `ashhellwig.com`:
+A brand-new domain sending transactional mail lands in spam by default. The DNS
+records at IONOS (Domains & SSL → `ashhellwig.com` → DNS) that make Brevo's mail
+authenticate:
 
-- **SPF** — authorise IONOS to send for the domain (IONOS publishes the include
-  to use; one TXT record, and only ever one SPF record per domain).
-- **DKIM** — enable signing in IONOS and publish the key it gives you.
-- **DMARC** — start at `p=none` with a reporting address, so you can see what is
-  failing before you enforce anything.
+- **Brevo verification** — a `brevo-code:` TXT record at `@`.
+- **DKIM** — CNAMEs `brevo1._domainkey` and `brevo2._domainkey`, pointing at
+  `b1.` / `b2.ashhellwig-com.dkim.brevo.com`.
+- **DMARC** — a TXT record at `_dmarc`, currently `p=none` (report only, never
+  rejects) with Brevo's reporting address. Tighten only after reading some
+  reports.
+- **SPF** — the existing root record only authorises IONOS
+  (`include:_spf-us.ionos.com`). Brevo did not ask for an include, and DKIM
+  alignment is what makes DMARC pass. There can only ever be one SPF record per
+  domain, so if Brevo ever asks for one, merge it into that record.
+
+Brevo's Senders page should show the `no-reply@ashhellwig.com` sender as
+Verified with DKIM and DMARC ticked. The other sender (a Gmail address) is
+flagged as a freemail domain and should not be used for sending.
 
 Send a test to a Gmail address and read the raw headers: `spf=pass`,
 `dkim=pass`, `dmarc=pass` is the thing to confirm. A verification code that
 silently goes to spam is indistinguishable, from the player's side, from a
 broken game.
+
+The free plan has a daily send cap (about 300 a day when this was written —
+check Brevo's pricing page), which is the real ceiling on daily sign-ups.
 
 ### Resend throttling
 
@@ -214,6 +226,6 @@ unverified; everything proven so far was proven against the local stack.
 ## Migrations
 
 `supabase db push --remote` applies them. `0001_leaderboard.sql` is already on
-production; `0002_profiles.sql` adds the `profiles` table and the signup
-trigger, and the Profile screen's bio, coat and linked-accounts panel does
-nothing useful against production until it has been pushed.
+production, and so is `0002_profiles.sql` (`supabase migration list --remote`
+shows both on each side). Run that command again after adding a migration to
+confirm it landed.

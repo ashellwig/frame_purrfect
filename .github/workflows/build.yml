@@ -9,6 +9,9 @@ on:
     branches: [main]
   # So a build can be kicked off by hand without an empty commit.
   workflow_dispatch:
+  # release.yml calls this rather than repeating it, so a release is built by
+  # exactly the jobs that gate every merge.
+  workflow_call:
 
 # A second push to the same branch makes the first build pointless. Cancel it
 # rather than queueing behind it -- except on main, where each commit's result

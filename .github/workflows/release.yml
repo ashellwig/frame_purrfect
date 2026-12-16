@@ -1,0 +1,110 @@
+name: Release
+
+# Push a tag like v0.1.0 and this builds all three platforms, publishes a GitHub
+# release with the zips attached, and (once configured) pushes the same builds
+# to itch.io. See RELEASING.md for the one-time setup.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  # A release is built for players, and players talk to the hosted project. An
+  # exported build only does that while TARGET is AUTO (editor -> local, export
+  # -> cloud). Someone leaving it on LOCAL or CLOUD after a debugging session
+  # would ship a build that either cannot reach anything or ignores the editor
+  # rule, so stop before spending twenty minutes exporting it.
+  guard:
+    name: Targets the hosted backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: grep -qE '^const TARGET := Target\.AUTO$' supabase_config.gd
+
+  # The same check + export matrix that runs on every pull request.
+  build:
+    needs: guard
+    uses: ./.github/workflows/build.yml
+
+  release:
+    name: GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Package
+        run: |
+          mkdir dist
+          # upload-artifact does not keep the executable bit, so a Linux player
+          # would unzip a binary that will not run.
+          chmod +x artifacts/frame-purrfect-linux/frame-purrfect.x86_64
+          for platform in linux windows; do
+            (cd "artifacts/frame-purrfect-${platform}" \
+              && zip -r "$GITHUB_WORKSPACE/dist/frame-purrfect-${platform}-${TAG}.zip" .)
+          done
+          # The macOS preset already exports a zip, and unzipping it here would
+          # drop the .app's permissions too. Ship it as it came out.
+          cp artifacts/frame-purrfect-macos/frame-purrfect.zip \
+            "dist/frame-purrfect-macos-${TAG}.zip"
+          ls -la dist
+
+      - name: Create release
+        run: |
+          # A hyphen in the tag (v0.2.0-rc1) marks a pre-release.
+          flags=""
+          case "$TAG" in *-*) flags="--prerelease" ;; esac
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Frame Purrfect $TAG" \
+            --generate-notes \
+            --verify-tag \
+            $flags
+
+  itch:
+    name: itch.io
+    needs: release
+    runs-on: ubuntu-latest
+    # Skipped cleanly until the repository variable exists, so this workflow is
+    # safe to merge before the itch page does. Secrets cannot be tested in an
+    # `if`, hence a variable: Settings -> Secrets and variables -> Actions ->
+    # Variables -> ITCH_TARGET = "your-itch-username/your-game-slug".
+    if: vars.ITCH_TARGET != ''
+    env:
+      TAG: ${{ github.ref_name }}
+      ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Install butler
+        run: |
+          curl -fsSL -o butler.zip \
+            https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          butler/butler -V
+
+      - name: Push
+        run: |
+          chmod +x artifacts/frame-purrfect-linux/frame-purrfect.x86_64
+          # Channel names are how itch decides which platform a build is for:
+          # it looks for "linux", "win" and "osx" in them.
+          butler/butler push artifacts/frame-purrfect-linux \
+            "$ITCH_TARGET:linux" --userversion "$TAG"
+          butler/butler push artifacts/frame-purrfect-windows \
+            "$ITCH_TARGET:windows" --userversion "$TAG"
+          # A zip is pushed as if it were the folder it contains.
+          butler/butler push artifacts/frame-purrfect-macos/frame-purrfect.zip \
+            "$ITCH_TARGET:osx" --userversion "$TAG"
