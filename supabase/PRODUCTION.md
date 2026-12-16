@@ -86,6 +86,18 @@ land on, so a link would dead-end in a browser and the player could never
 finish signing up. **If you leave the default template in place, production will
 email links and the in-game code screen will have nothing to accept.**
 
+**Never put `{{ .ConfirmationURL }}` anywhere in a template — not even in an
+HTML comment or an explanatory note.** GoTrue substitutes every `{{ … }}` it
+finds, comments included, and mail clients show the comment as plain text. A
+comment explaining why the link was left out therefore ships a live,
+clickable confirmation link in the email (this happened on the first
+production test). Keep the explanation here, not in the template.
+
+`supabase/templates/email_change.html` goes in the **Change email address**
+template the same way: GoTrue uses a separate template for an address change
+and its default still sends a link. With secure email change on, both the old
+and new address receive a code and both must be entered.
+
 ## Sign-in settings (Authentication → Sign In / Providers → Email)
 
 | Setting | Value | Matches `config.jsonc` |
