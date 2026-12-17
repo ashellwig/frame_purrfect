@@ -15,6 +15,7 @@ var _source: Leaderboard.Source = Leaderboard.Source.LOCAL
 
 
 func _ready() -> void:
+	Audio.play_music(Audio.MENU_MUSIC)
 	LevelTransition.fade_from_black()
 	# Land on the global board when the player is signed in, since that is the
 	# one they cannot see any other way.

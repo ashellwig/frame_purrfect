@@ -47,6 +47,8 @@ func _ready() -> void:
 	var menu: Node = await _open("res://ui/start_menu.tscn")
 	_check("account button invites sign-in",
 			menu.get_node("%AccountButton").text, "Sign In")
+	_check("profile hidden while signed out",
+			menu.get_node("%ProfileButton").visible, false)
 	_check("status explains offline play",
 			str(menu.get_node("%AccountStatus").text).contains("offline"), true)
 	await _close(menu)
@@ -104,6 +106,8 @@ func _ready() -> void:
 			menu2.get_node("%AccountButton").visible, false)
 	_check("sign out offered on the menu",
 			menu2.get_node("%SignOutButton").visible, true)
+	_check("profile offered once signed in",
+			menu2.get_node("%ProfileButton").visible, true)
 	_check("menu shows the verified badge",
 			str(menu2.get_node("%AccountStatus").text).contains("[verified]"), true)
 	await _close(menu2)

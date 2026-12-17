@@ -47,6 +47,7 @@ var _mode: Mode = Mode.CREDENTIALS
 
 
 func _ready() -> void:
+	Audio.play_music(Audio.MENU_MUSIC)
 	LevelTransition.fade_from_black()
 	message_label.hide()
 	_show_backend()

@@ -37,6 +37,7 @@ var _collectibles: Array[Collectible] = []
 
 func _ready() -> void:
 	RunState.rewind_to(level_number - 1)
+	Audio.play_music(Audio.LEVEL_MUSIC)
 	_frame_camera()
 
 	if not next_level is PackedScene:

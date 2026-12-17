@@ -30,6 +30,7 @@ const ERROR_COLOUR := Color(0.95, 0.55, 0.55)
 
 
 func _ready() -> void:
+	Audio.play_music(Audio.MENU_MUSIC)
 	LevelTransition.fade_from_black()
 	message_label.hide()
 	bio_edit.text_changed.connect(_on_bio_changed)

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://c11npkjshk0le"]
 
 [ext_resource type="Script" path="res://collectibles/collectible.gd" id="1_collect"]
+[ext_resource type="AudioStream" path="res://audio/sfx/heart.wav" id="2_heart"]
 [ext_resource type="Texture2D" uid="uid://dbk1x1phs3dj5" path="res://collectibles/heart.png" id="1_cixvg"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_cixvg"]
@@ -10,6 +11,8 @@ radius = 10.198
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_collect")
+pickup_sound = ExtResource("2_heart")
+pickup_volume_db = -3.0
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=2001784051]
 texture = ExtResource("1_cixvg")

@@ -3,6 +3,7 @@ extends CenterContainer
 
 @onready var start_game_button: Button = %StartGameButton
 @onready var account_button: Button = %AccountButton
+@onready var profile_button: Button = %ProfileButton
 @onready var sign_out_button: Button = %SignOutButton
 @onready var account_status: Label = %AccountStatus
 
@@ -12,6 +13,7 @@ const OFFLINE_COLOUR := Color(0.45, 0.45, 0.5)
 
 
 func _ready() -> void:
+	Audio.play_music(Audio.MENU_MUSIC)
 	# Reached from the leaderboard or completion screen via fade_to_black, which
 	# leaves the overlay opaque; without this the menu sits behind black.
 	LevelTransition.fade_from_black()
@@ -21,6 +23,9 @@ func _ready() -> void:
 
 func _refresh_account() -> void:
 	sign_out_button.visible = Supabase.is_signed_in()
+	# The profile is an account screen: a bio and linked sign-ins need someone
+	# signed in, so it is not offered to a guest.
+	profile_button.visible = Supabase.is_signed_in()
 
 	if not Supabase.is_signed_in():
 		account_button.visible = true
@@ -80,8 +85,7 @@ func _on_account_button_pressed() -> void:
 	get_tree().change_scene_to_file("res://ui/auth_screen.tscn")
 
 
-## Open the profile. Reachable signed out, because the coat lives there and
-## picking your cat does not need an account.
+## Open the profile. Only offered while signed in; see `_refresh_account()`.
 func _on_profile_button_pressed() -> void:
 	await LevelTransition.fade_to_black()
 	get_tree().change_scene_to_file("res://ui/profile_screen.tscn")

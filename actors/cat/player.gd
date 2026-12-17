@@ -72,6 +72,8 @@ func _apply_gravity(delta: float) -> void:
 func _handle_jump() -> void:
 	if is_on_floor() or coyote_jump_timer.time_left > 0.0:
 		if Input.is_action_pressed("jump"):
+			if velocity.y >= 0.0:
+				Audio.play_sfx(Audio.JUMP, -11.0, 0.06)
 			velocity.y = movement_data.jump_velocity
 			coyote_jump_timer.stop()
 

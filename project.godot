@@ -20,10 +20,15 @@ config/icon="res://icon.png"
 
 Settings="*res://core/settings.gd"
 Events="*res://core/events.gd"
+Audio="*res://core/audio.gd"
 LevelTransition="*res://ui/level_transition.tscn"
 RunState="*res://core/run_state.gd"
 Supabase="*res://backend/supabase.gd"
 Leaderboard="*res://backend/leaderboard.gd"
+
+[audio]
+
+buses/default_bus_layout="res://audio/default_bus_layout.tres"
 
 [debug]
 

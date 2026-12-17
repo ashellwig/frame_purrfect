@@ -18,7 +18,8 @@ a feature is one folder. File names are `snake_case`.
 | `hazards/` | Spikes and the hazard area |
 | `levels/` | `world.gd`/`world.tscn` (the level base scene), all five levels, the tile map and its tile sheets |
 | `ui/` | One `.gd`/`.tscn` pair per screen; `ui/theme/` holds the themes and the font |
-| `core/` | Autoloads with no network or save-file ties: `Events`, `RunState`, `Settings` |
+| `core/` | Autoloads with no network ties: `Events`, `Audio`, `RunState`, `Settings` |
+| `audio/` | Generated music and sound effects, and the Music/SFX bus layout |
 | `backend/` | Everything that talks to Supabase: `Supabase`, `SupabaseConfig`, the Google loopback listener and the leaderboard |
 | `tests/` | Headless checks and screenshot tools (excluded from exports) |
 | `tools/` | Python generators for levels, art and the icon (not part of the game) |
@@ -74,6 +75,8 @@ even parse there.
 
 ```bash
 godot --headless res://tests/compile_all.tscn   # every script and scene loads
+godot --headless res://tests/level_framing.tscn # every room covers the screen
+godot --headless res://tests/audio_check.tscn   # buses, loops, what plays when
 godot --headless res://tests/e2e_oauth.tscn     # loopback listener and PKCE
 godot --headless res://tests/e2e_supabase.tscn  # auth, RLS, run submission
 godot --headless res://tests/e2e_flow.tscn      # menus and the board
@@ -158,6 +161,34 @@ The fish collectible works the same way: `collectibles/fish.png` is now 32x32, a
 Both scripts share `tools/pixelart.py` for the palette and raster helpers, so
 the cat, the fish and the heart stay a matched set — white fill, black
 outline, no anti-aliasing.
+
+### Authoring Audio
+
+Every sound and both music loops are synthesised by
+[`tools/make_audio.py`](tools/make_audio.py) — no samples or recordings, so
+there is no third-party licence to track. Re-run it rather than editing the
+WAVs; it is seeded, so the output is byte-identical between runs.
+
+```bash
+python3 -I tools/make_audio.py
+```
+
+| Sound | When |
+| --- | --- |
+| `meow` | the cat dies (deliberately the loudest thing in the game) |
+| `cronch` | a fish is eaten |
+| `heart` | a heart is picked up |
+| `jump` | every jump — short and quiet, with a little pitch variation |
+| `level_complete` | the last pickup in a level |
+| `click` | any button, wired automatically by `Audio` |
+
+`menu.wav` plays on every full-screen menu and `level.wav` in every level; both
+loop, and moving between two screens that share a track does not restart it.
+The loop point is a `smpl` chunk inside the WAV, which Godot's importer reads by
+default, so no import settings need touching. A pickup's sound is an exported
+`pickup_sound` on the scene (`fish.tscn`, `heart.tscn`), so a new collectible
+just picks one. Levels are balanced on the `Music` and `SFX` buses in
+`audio/default_bus_layout.tres`, which the editor's Audio panel edits.
 
 ### Releasing
 

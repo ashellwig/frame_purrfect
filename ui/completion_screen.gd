@@ -13,6 +13,7 @@ extends Control
 
 
 func _ready() -> void:
+	Audio.play_music(Audio.MENU_MUSIC)
 	LevelTransition.fade_from_black()
 
 	var total: float = RunState.total_time()

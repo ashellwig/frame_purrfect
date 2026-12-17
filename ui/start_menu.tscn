@@ -47,6 +47,7 @@ layout_mode = 2
 text = "Sign In"
 
 [node name="ProfileButton" type="Button" parent="VBoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
 text = "Profile"
 

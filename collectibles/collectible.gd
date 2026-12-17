@@ -14,6 +14,10 @@ extends Area2D
 ## kind they are.
 const GROUP := "Collectibles"
 
+## Played on pickup. Set per scene: the fish cronches, the heart sparkles.
+@export var pickup_sound: AudioStream
+@export var pickup_volume_db: float = 0.0
+
 var collected: bool = false
 
 
@@ -28,6 +32,7 @@ func collect() -> void:
 
 	collected = true
 	hide()
+	Audio.play_sfx(pickup_sound, pickup_volume_db, 0.06)
 	# Deferred: Godot will not let a body_entered handler flip monitoring during
 	# the same physics flush.
 	set_deferred("monitoring", false)

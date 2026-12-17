@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://da4utg16yjkdd"]
 
 [ext_resource type="Script" path="res://collectibles/collectible.gd" id="1_collect"]
+[ext_resource type="AudioStream" path="res://audio/sfx/cronch.wav" id="2_cronch"]
 [ext_resource type="Texture2D" uid="uid://8e562jqafuac" path="res://collectibles/fish.png" id="1_y86vo"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fish"]
@@ -10,6 +11,8 @@ size = Vector2(28, 16)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_collect")
+pickup_sound = ExtResource("2_cronch")
+pickup_volume_db = -1.0
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=2035100553]
 texture = ExtResource("1_y86vo")
