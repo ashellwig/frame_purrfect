@@ -211,36 +211,18 @@ three of four fish, die, and finish the level by grabbing one fish from the
 spawn point. `levels/world.gd` owns the counting and the win condition; the pickups
 only report that they were touched.
 
-## Contributing
-
-I welcome any assistance in developing this game, particularly because this is
-my first attempt at using Godot and I am by no means an artist.
-
-### What We Need
-
-We are really in need of artists for creating the scene assets. The player
-sprite has been redrawn at native resolution (see *Authoring the Character
-Sprite* above) but there is plenty of room to improve it. See the [issues][1]
-page to see what is currently lacking.
-
-If you are a *developer* working on the actual codebase, make sure you
-**fully** adhear to the [GDScript Style Guide][6] prior to our move to C#. Once
-we move to C#, an additional style guide will be provided.
-
 ## Special Thanks
 
-The first two levels were done following [Heartbeast's][4] amazing
-[tutorial series][5] for me to learn how to use
-GoDot. Check it out! He is also on GitHub at [uheartbeast][2] and you can
+The first two levels were done following [Heartbeast's][3] amazing
+[tutorial series][4] for me to learn how to use
+GoDot. Check it out! He is also on GitHub at [uheartbeast][1] and you can
 find his original repository for the tutorial at
-[uheartbeast/Heart-Platformer-Godot-4][3].
+[uheartbeast/Heart-Platformer-Godot-4][2].
 
 The levels that occur after the first two are designed to be incredibly
 difficult and far less forgiving than [Heartbeast]'s really kind mechanics.
 
-[1]: https://github.com/ashellwig/frame_purrfect/issues
-[2]: https://github.com/uheartbeast
-[3]: https://github.com/uheartbeast/Heart-Platformer-Godot-4
-[4]: https://www.youtube.com/@uheartbeast
-[5]: https://www.youtube.com/playlist?list=PL9FzW-m48fn0i9GYBoTY-SI3yOBZjH1kJ
-[6]: https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html
+[1]: https://github.com/uheartbeast
+[2]: https://github.com/uheartbeast/Heart-Platformer-Godot-4
+[3]: https://www.youtube.com/@uheartbeast
+[4]: https://www.youtube.com/playlist?list=PL9FzW-m48fn0i9GYBoTY-SI3yOBZjH1kJ

@@ -1,0 +1,33 @@
+Copyright (c) 2026 Ash Hellwig. All Rights Reserved.
+
+Source code is provided publicly for inspection and verification purposes only;
+no permission is granted to use, copy, modify, distribute, or commercialize this
+software.
+
+This applies to the whole of this repository, including its source code, game
+assets, artwork, audio, documentation and any build produced from it, except as
+stated below. No license or right is granted, whether express or implied, by
+estoppel or otherwise, other than the right to view the contents of this
+repository as made available by the hosting service. Viewing, cloning or forking
+solely as the hosting service's own functions permit does not grant any
+additional right.
+
+Third-party components
+----------------------
+
+Components written by others remain under their own licenses, and nothing in
+this notice changes them or claims them:
+
+  * addons/godot-git-plugin/  -- see addons/godot-git-plugin/LICENSE
+  * ui/theme/PixelatedEleganceRegular-ovyAA.ttf -- Creative Commons Zero v1.0
+    Universal (GGBotNet)
+  * The Godot Engine, which this project is built with and which is embedded in
+    exported builds, is distributed under the MIT license by the Godot Engine
+    contributors.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
