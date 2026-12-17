@@ -11,6 +11,10 @@ const VERIFIED_COLOUR := Color(0.6, 0.85, 0.6)
 const UNVERIFIED_COLOUR := Color(0.9, 0.75, 0.45)
 const OFFLINE_COLOUR := Color(0.45, 0.45, 0.5)
 
+## The coat picker lives on the Profile screen, which is account-only, so a
+## guest is told why they cannot change their cat rather than left to wonder.
+const SIGN_IN_FOR_COAT := "sign in to choose your cat"
+
 
 func _ready() -> void:
 	Audio.play_music(Audio.MENU_MUSIC)
@@ -33,11 +37,12 @@ func _refresh_account() -> void:
 		# looks like it went nowhere.
 		if Supabase.pending_email.is_empty():
 			account_button.text = "Sign In"
-			_set_status("playing offline -- scores stay on this machine", OFFLINE_COLOUR)
+			_set_status("playing offline -- scores stay on this machine\n%s"
+					% SIGN_IN_FOR_COAT, OFFLINE_COLOUR)
 		else:
 			account_button.text = "Enter Code"
-			_set_status("%s -- awaiting verification" % Supabase.pending_email,
-					UNVERIFIED_COLOUR)
+			_set_status("%s -- awaiting verification\n%s"
+					% [Supabase.pending_email, SIGN_IN_FOR_COAT], UNVERIFIED_COLOUR)
 		return
 
 	if Supabase.email_verified():
