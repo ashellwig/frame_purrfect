@@ -72,6 +72,14 @@ func _ready() -> void:
 	var password := "Aa1!%s" % Marshalls.raw_to_base64(crypto.generate_random_bytes(18))
 
 	var auth: Node = await _open("res://ui/auth_screen.tscn")
+	for _i in 30:  # the settings read is a real request
+		await get_tree().process_frame
+	_check("Google sign-in hidden where it is switched off",
+			auth.get_node("%GoogleButton").visible, false)
+	# Supabase allows codes of 6 to 10 digits and the hosted length is a dashboard
+	# setting. A box capped at 6 once cut an 8-digit code short with no warning.
+	_check("code box takes the longest code Supabase can send",
+			auth.get_node("%CodeEdit").max_length, 10)
 	auth.get_node("%EmailEdit").text = "not-an-email"
 	auth.get_node("%PasswordEdit").text = password
 	await auth._attempt(true)

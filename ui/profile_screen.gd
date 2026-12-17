@@ -30,6 +30,8 @@ const ERROR_COLOUR := Color(0.95, 0.55, 0.55)
 
 
 func _ready() -> void:
+	link_google_button.hide()
+	_offer_google_link()
 	Audio.play_music(Audio.MENU_MUSIC)
 	LevelTransition.fade_from_black()
 	message_label.hide()
@@ -167,6 +169,14 @@ func _on_change_email_button_pressed() -> void:
 	# Double confirmation is on, so both addresses get a code and nothing moves
 	# until they are entered. Saying so avoids the obvious "it didn't work".
 	_say("Codes sent to both addresses. The change lands once you confirm.", false)
+
+
+## Only offer linking where Google sign-in is switched on; see
+## `Supabase.provider_enabled()`.
+func _offer_google_link() -> void:
+	var enabled := await Supabase.provider_enabled("google")
+	if is_inside_tree():
+		link_google_button.visible = enabled
 
 
 func _on_link_google_button_pressed() -> void:

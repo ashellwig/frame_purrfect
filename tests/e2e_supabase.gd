@@ -74,6 +74,20 @@ func _ready() -> void:
 	# From a FRESH account. Submitting this from the account above would hit
 	# the 10s rate limit first and prove nothing about the validation itself.
 	await api.sign_out()
+
+	# -------------------------------------------------- an address in use
+	var again: String = await Supabase.sign_up(test_email, test_password)
+	_check("signing up an existing address says so", again, Supabase.ALREADY_REGISTERED)
+	_check("and does not strand the player on the code screen",
+			Supabase.pending_email, "")
+	# The hosted project's version of the same answer, which the local stack
+	# never gives: a fake success whose user has no identities.
+	_check("the hosted backend's disguised reply is recognised",
+			Supabase.is_existing_account_reply({"id": "x", "identities": []}), true)
+	_check("a real new user is not mistaken for one",
+			Supabase.is_existing_account_reply({"id": "x", "identities": [{"provider": "email"}]}),
+			false)
+
 	var second_error: String = await mail.register_verified(
 			"runner+%s-b@example.test" % stamp, test_password)
 	_check("second account created", second_error, "")

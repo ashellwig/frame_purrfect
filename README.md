@@ -67,6 +67,15 @@ drag wine into CI; and the macOS `.app` is ad-hoc signed only, which is enough
 for Apple Silicon to run it but not enough to get past Gatekeeper without a
 right-click → Open.
 
+`rendering/textures/vram_compression/import_s3tc_bptc` is set to `true` in
+`project.godot` on purpose — do not let it fall back to the default. A macOS
+export targeting universal or x86_64 refuses outright when it is off ("Cannot
+export for universal or x86_64 if S3TC BPTC texture format is disabled"), and
+the default differs between hosts, so it worked from a Mac and failed on the
+Linux CI runner. The art is lossless 2D with no VRAM compression, so it costs
+nothing. The reason lives here rather than in `project.godot` because the editor
+strips comments from that file every time it saves it.
+
 ### Tests
 
 Every suite is a scene, not a `--script` run: `--script` does not register

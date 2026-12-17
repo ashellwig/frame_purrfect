@@ -32,6 +32,7 @@ const MIN_PASSWORD_LENGTH := 8
 @onready var sign_in_button: Button = %SignInButton
 @onready var sign_up_button: Button = %SignUpButton
 @onready var google_button: Button = %GoogleButton
+@onready var or_label: Label = %OrLabel
 @onready var verify_box: VBoxContainer = %VerifyBox
 @onready var code_label: Label = %CodeLabel
 @onready var code_edit: LineEdit = %CodeEdit
@@ -52,6 +53,7 @@ func _ready() -> void:
 	message_label.hide()
 	_show_backend()
 	_refresh()
+	_offer_google()
 
 
 func _current_mode() -> Mode:
@@ -78,7 +80,7 @@ func _refresh() -> void:
 			sign_out_button.grab_focus()
 		Mode.VERIFY:
 			subtitle.text = "Almost there"
-			code_label.text = "Enter the 6-digit code sent to %s" % Supabase.pending_email
+			code_label.text = "Enter the code sent to %s" % Supabase.pending_email
 			code_edit.text = ""
 			code_edit.grab_focus()
 		_:
@@ -227,6 +229,17 @@ func _on_password_edit_text_submitted(_text: String) -> void:
 ## meant to be looking. Google signing in and Google signing up are the same
 ## action: the provider vouches for the address, so there is nothing to confirm
 ## and no second button to offer.
+## Hidden until the backend confirms Google is switched on, so it never offers
+## a button that can only end in a timeout.
+func _offer_google() -> void:
+	google_button.hide()
+	or_label.hide()
+	var enabled := await Supabase.provider_enabled("google")
+	if is_inside_tree():
+		google_button.visible = enabled
+		or_label.visible = enabled
+
+
 func _on_google_button_pressed() -> void:
 	_set_busy(true)
 	_say("Opening Google in your browser. Come back here when you are done.", false)
@@ -250,8 +263,10 @@ static func _friendlier(error: String) -> String:
 
 func _submit_code() -> void:
 	var code := code_edit.text.strip_edges()
-	if code.length() < 6:
-		_say("the code is 6 digits", true)
+	# 6 to 10 digits: the length is a dashboard setting on the hosted project,
+	# and a box that silently cut a longer code short made sign-up impossible.
+	if code.length() < 6 or not code.is_valid_int():
+		_say("enter the code from the email -- numbers only", true)
 		return
 
 	_set_busy(true)

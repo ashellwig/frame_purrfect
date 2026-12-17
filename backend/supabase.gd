@@ -22,6 +22,12 @@ signal auth_changed(signed_in: bool)
 ## not be for anything that mattered more.
 const SESSION_PATH := "user://session.json"
 
+## Shown when a sign-up names an address that already has an account.
+const ALREADY_REGISTERED := "That email already has an account. Sign in instead."
+
+## GoTrue's public settings, once read. See `provider_enabled()`.
+var _auth_settings: Dictionary = {}
+
 ## Renew this long before expiry, so a token cannot die mid-request.
 const REFRESH_MARGIN_SECONDS := 60
 
@@ -68,9 +74,8 @@ func email_verified() -> bool:
 
 ## Register a new account. Returns "" on success, else a message to show.
 ##
-## With email confirmation enabled on the project this returns success without
-## a session, and the player must click the link before they can sign in. The
-## local stack has confirmations off, so there a sign-up signs you straight in.
+## With email confirmation on (both backends) this succeeds without a session:
+## the server emails a code, and `verify_email_code()` finishes the sign-up.
 func sign_up(account_email: String, password: String) -> String:
 	var result := await _request(
 			HTTPClient.METHOD_POST,
@@ -78,7 +83,12 @@ func sign_up(account_email: String, password: String) -> String:
 			{"email": account_email, "password": password},
 			false)
 	if not result["ok"]:
-		return str(result["error"])
+		var message := str(result["error"])
+		if message.to_lower().contains("already registered"):
+			return ALREADY_REGISTERED
+		return message
+	if is_existing_account_reply(result["data"]):
+		return ALREADY_REGISTERED
 	_adopt_session(result["data"])
 	# With confirmations on the server returns a user but no session, so the
 	# address has to be remembered for the code screen to act on.
@@ -88,7 +98,41 @@ func sign_up(account_email: String, password: String) -> String:
 	return ""
 
 
-## Confirm an address with the six-digit code from the email.
+## The two backends answer a sign-up for an address that already has a
+## confirmed account differently. The local stack refuses with "User already
+## registered". The hosted project, with email confirmation on, deliberately
+## does not -- it would let anyone test which addresses have accounts -- so it
+## replies as if the sign-up worked, sends no email, and returns a user with an
+## empty `identities` list. Taken at face value that strands the player on the
+## code screen waiting for an email that will never come.
+static func is_existing_account_reply(data: Variant) -> bool:
+	if not data is Dictionary:
+		return false
+	var user: Variant = (data as Dictionary).get("user", data)
+	if not user is Dictionary:
+		return false
+	var listed: Variant = (user as Dictionary).get("identities", null)
+	return listed is Array and (listed as Array).is_empty()
+
+
+## Whether an OAuth provider ("google") is switched on for this backend.
+##
+## Read from GoTrue's public `/auth/v1/settings`, so it needs no session. Without
+## this, pressing Google sign-in on a backend where it is off opens a browser on
+## a raw JSON error and leaves the game waiting three minutes for a redirect that
+## never comes. Cached once read. A failed read answers yes and is not cached: a
+## flaky network should not hide a button that would have worked.
+func provider_enabled(provider: String) -> bool:
+	if _auth_settings.is_empty():
+		var result := await _request(HTTPClient.METHOD_GET, "/auth/v1/settings", null, false)
+		if not result["ok"] or not result["data"] is Dictionary:
+			return true
+		_auth_settings = result["data"]
+	var external: Variant = _auth_settings.get("external", {})
+	return external is Dictionary and bool((external as Dictionary).get(provider, false))
+
+
+## Confirm an address with the code from the email.
 ##
 ## On success the server returns a real session, so this doubles as the sign-in
 ## that completes a fresh sign-up. Returns "" on success, else a message.
