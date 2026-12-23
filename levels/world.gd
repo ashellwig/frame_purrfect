@@ -84,8 +84,21 @@ func collected_count() -> int:
 
 func _update_counters() -> void:
 	var collected: int = collected_count()
-	fish_count_label.text = "FISH %d/%d" % [collected, _collectibles.size()]
+	fish_count_label.text = "%s %d/%d" % [
+			_pickup_noun(), collected, _collectibles.size()]
 	run_count_label.text = "RUN %d" % [RunState.total_collectibles() + collected]
+
+
+## What to call this level's pickups in the HUD. Levels two and four collect
+## hearts, and a counter reading "FISH 2/3" over a row of hearts looks like a
+## bug in the level.
+func _pickup_noun() -> String:
+	var nouns := {}
+	for item: Collectible in _collectibles:
+		nouns[item.hud_name] = true
+	if nouns.size() == 1:
+		return str(nouns.keys()[0])
+	return "PICKUPS"
 
 
 func _on_collectible_collected() -> void:

@@ -18,6 +18,11 @@ const GROUP := "Collectibles"
 @export var pickup_sound: AudioStream
 @export var pickup_volume_db: float = 0.0
 
+## What the HUD counter calls these, plural and upper case. The counter used to
+## read "FISH 2/3" on the two levels that collect hearts, which looks like the
+## level is broken rather than the label.
+@export var hud_name: String = "FISH"
+
 var collected: bool = false
 
 

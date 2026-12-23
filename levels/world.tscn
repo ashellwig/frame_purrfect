@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://ceubtmkas0vwp" path="res://ui/level_completed.tscn" id="5_036b0"]
 [ext_resource type="PackedScene" uid="uid://csjha4u7af6ul" path="res://levels/level_tile_map.tscn" id="6_dwbse"]
 [ext_resource type="PackedScene" path="res://ui/pause_screen.tscn" id="7_pause"]
+[ext_resource type="PackedScene" path="res://ui/touch/touch_controls.tscn" id="8_touch"]
 
 [sub_resource type="Animation" id="Animation_036b0"]
 length = 0.001
@@ -125,6 +126,8 @@ text = "RUN 0"
 horizontal_alignment = 2
 
 [node name="LevelTileMap" parent="." unique_id=817774671 instance=ExtResource("6_dwbse")]
+
+[node name="TouchControls" parent="." instance=ExtResource("8_touch")]
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1912337085]
 process_mode = 3

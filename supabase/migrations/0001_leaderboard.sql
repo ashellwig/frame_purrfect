@@ -3,6 +3,10 @@
 -- Run this in the Supabase SQL editor, or with `supabase db push` if you wire
 -- up the CLI later.
 --
+-- NOTE: `submit_run()` here is superseded by 0003_collectible_total.sql, which
+-- replaces it to fix the hard-coded pickup count below. Run 0003 after this
+-- one; this file is kept as written so the history reads straight.
+--
 -- The design rule: the client NEVER writes to `runs`. A Godot .pck unpacks
 -- trivially and the anon key ships inside the binary, so anything the client is
 -- allowed to do, a cheater is allowed to do. RLS grants SELECT only, and the

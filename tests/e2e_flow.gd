@@ -127,10 +127,15 @@ func _ready() -> void:
 	# ------------------------------------------------ finish a plausible run
 	RunState.begin_run()
 	var splits: Array[float] = [31.0, 34.0, 33.0, 20.0, 15.0]
-	var fish: Array[int] = [2, 2, 3, 2, 2]
+	# The pickups each level actually holds. This used to read [2, 2, 3, 2, 2]
+	# from before the levels were widened, which is why nothing here noticed that
+	# the server was refusing every real run for reporting 18 instead of 11.
+	# tests/collectible_count.gd now checks these against the scenes themselves.
+	var pickups: Array[int] = [3, 3, 4, 4, 4]
 	for i in splits.size():
-		RunState.finish_level(splits[i], fish[i])
-	_check("run totals 11 fish", RunState.total_collectibles(), 11)
+		RunState.finish_level(splits[i], pickups[i])
+	_check("run totals the pickups the server expects",
+			RunState.total_collectibles(), RunState.RUN_COLLECTIBLES)
 
 	var done: Node = await _open("res://ui/completion_screen.tscn")
 	done.get_node("%NameEdit").text = "Mittens"

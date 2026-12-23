@@ -28,6 +28,8 @@ const ERROR_COLOUR := Color(0.95, 0.55, 0.55)
 @onready var message_label: Label = %MessageLabel
 @onready var back_button: Button = %BackButton
 
+var _keyboard: KeyboardDismiss
+
 
 func _ready() -> void:
 	link_google_button.hide()
@@ -35,6 +37,11 @@ func _ready() -> void:
 	Audio.play_music(Audio.MENU_MUSIC)
 	LevelTransition.fade_from_black()
 	message_label.hide()
+	# The bio and address fields open the phone's keyboard; see
+	# ui/keyboard_dismiss.gd for why tapping away is not enough on its own.
+	_keyboard = KeyboardDismiss.watching(
+			[bio_edit, new_email_edit] as Array[Control])
+	add_child(_keyboard)
 	bio_edit.text_changed.connect(_on_bio_changed)
 	_refresh_coat()
 	await _load()
@@ -141,6 +148,7 @@ func _on_save_button_pressed() -> void:
 		_say("bio is %d characters over the limit"
 				% (bio_edit.text.length() - BIO_LIMIT), true)
 		return
+	_keyboard.close()
 	_set_busy(true)
 	_say("Saving...", false)
 	var error := await Supabase.save_profile(bio_edit.text, Settings.coat)
@@ -157,6 +165,7 @@ func _on_change_email_button_pressed() -> void:
 		_say("that is already your address", true)
 		return
 
+	_keyboard.close()
 	_set_busy(true)
 	_say("Requesting...", false)
 	var error := await Supabase.change_email(wanted)
@@ -196,5 +205,7 @@ func _on_link_google_button_pressed() -> void:
 
 
 func _on_back_button_pressed() -> void:
+	# Leaving the scene does not close the keyboard on its own.
+	_keyboard.close()
 	await LevelTransition.fade_to_black()
 	get_tree().change_scene_to_file("res://ui/start_menu.tscn")

@@ -1,0 +1,31 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://ui/touch/touch_controls.gd" id="1_tc"]
+[ext_resource type="Texture2D" path="res://ui/touch/left.png" id="2_left"]
+[ext_resource type="Texture2D" path="res://ui/touch/right.png" id="3_right"]
+[ext_resource type="Texture2D" path="res://ui/touch/jump.png" id="4_jump"]
+[ext_resource type="Texture2D" path="res://ui/touch/pause.png" id="5_pause"]
+
+[node name="TouchControls" type="CanvasLayer"]
+layer = 2
+script = ExtResource("1_tc")
+
+[node name="LeftButton" type="TouchScreenButton" parent="."]
+position = Vector2(24, 414)
+texture_normal = ExtResource("2_left")
+action = "move_left"
+
+[node name="RightButton" type="TouchScreenButton" parent="."]
+position = Vector2(144, 414)
+texture_normal = ExtResource("3_right")
+action = "move_right"
+
+[node name="JumpButton" type="TouchScreenButton" parent="."]
+position = Vector2(832, 414)
+texture_normal = ExtResource("4_jump")
+action = "jump"
+
+[node name="PauseButton" type="TouchScreenButton" parent="."]
+position = Vector2(16, 16)
+texture_normal = ExtResource("5_pause")
+action = "pause"

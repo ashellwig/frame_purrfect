@@ -78,6 +78,22 @@ jobs:
           ~/godot/godot --headless res://tests/compile_all.tscn 2>&1 | tee result.log
           grep -q "RESULT PASS" result.log
 
+      - name: Check levels, pickups and text-field focus
+        # None of these needs the backend or a display, so unlike the e2e
+        # suites they can run here. The pickup count is the one that matters:
+        # the server rejects a run whose total does not match the number written
+        # into submit_run(), and when the levels grew that silently became every
+        # real run. Nothing failed anywhere -- the global board just stopped
+        # receiving anything -- so it has to be a test.
+        run: |
+          set -o pipefail
+          ~/godot/godot --headless res://tests/collectible_count.tscn 2>&1 | tee pickups.log
+          grep -q "RESULT PASS" pickups.log
+          ~/godot/godot --headless res://tests/level_framing.tscn 2>&1 | tee framing.log
+          grep -q "RESULT PASS" framing.log
+          ~/godot/godot --headless res://tests/keyboard_dismiss_check.tscn 2>&1 | tee keyboard.log
+          grep -q "RESULT PASS" keyboard.log
+
   export:
     name: Export ${{ matrix.preset }}
     needs: check

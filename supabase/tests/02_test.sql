@@ -28,37 +28,43 @@ end $$;
 -- ---------------------------------------------------------------- not signed in
 select set_config('test.uid', '', false);
 select assert_raises(
-  $$select public.submit_run('Nobody', 131.75, array[30.5,33.25,33.0,20.0,15.0]::real[], 11)$$,
+  $$select public.submit_run('Nobody', 131.75, array[30.5,33.25,33.0,20.0,15.0]::real[], public.run_collectible_total())$$,
   'submit with no session');
 
 -- ---------------------------------------------------------------- happy path
 select set_config('test.uid', '11111111-1111-1111-1111-111111111111', false);
 select assert_eq(
-  public.submit_run('Mittens', 131.75, array[30.5,33.25,33.0,20.0,15.0]::real[], 11),
+  public.submit_run('Mittens', 131.75, array[30.5,33.25,33.0,20.0,15.0]::real[], public.run_collectible_total()),
   1, 'first valid run ranks 1');
 
 -- ---------------------------------------------------------------- validation
 select set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
 
 select assert_raises(
-  $$select public.submit_run('Cheat', 10.0, array[30.5,33.25,33.0,20.0,15.0]::real[], 11)$$,
+  $$select public.submit_run('Cheat', 10.0, array[30.5,33.25,33.0,20.0,15.0]::real[], public.run_collectible_total())$$,
   'total that disagrees with splits');
 
 select assert_raises(
   $$select public.submit_run('Cheat', 131.75, array[30.5,33.25,33.0,20.0,15.0]::real[], 3)$$,
-  'incomplete fish count');
+  'incomplete pickup count');
+
+-- The count a full playthrough reports. Keep in step with
+-- RunState.RUN_COLLECTIBLES, which tests/collectible_count.gd checks against
+-- the pickups actually placed in the levels. A mismatch here is what rejected
+-- every real run until 0003.
+select assert_eq(public.run_collectible_total(), 18, 'pickups in a complete run');
 
 select assert_raises(
-  $$select public.submit_run('Cheat', 50.0, array[1.0,1.0,1.0,1.0,46.0]::real[], 11)$$,
+  $$select public.submit_run('Cheat', 50.0, array[1.0,1.0,1.0,1.0,46.0]::real[], public.run_collectible_total())$$,
   'split below the plausibility floor');
 
 select assert_raises(
-  $$select public.submit_run('Cheat', 60.0, array[30.0,30.0]::real[], 11)$$,
+  $$select public.submit_run('Cheat', 60.0, array[30.0,30.0]::real[], public.run_collectible_total())$$,
   'wrong number of levels');
 
 -- ---------------------------------------------------------------- ranking
 select assert_eq(
-  public.submit_run('Whiskers', 211.0, array[70.0,71.0,30.0,20.0,20.0]::real[], 11),
+  public.submit_run('Whiskers', 211.0, array[70.0,71.0,30.0,20.0,20.0]::real[], public.run_collectible_total()),
   2, 'slower run ranks 2');
 
 select assert_eq(public.my_rank(), 2, 'my_rank agrees');
@@ -71,20 +77,20 @@ select assert_eq(
 
 -- ---------------------------------------------------------------- rate limit
 select assert_raises(
-  $$select public.submit_run('Whiskers', 120.0, array[30.0,30.0,20.0,20.0,20.0]::real[], 11)$$,
+  $$select public.submit_run('Whiskers', 120.0, array[30.0,30.0,20.0,20.0,20.0]::real[], public.run_collectible_total())$$,
   'second submit inside the 10s window');
 
 -- Pretend the window has passed, then improve the time.
 update public.runs set last_submit_at = now() - interval '1 hour'
   where user_id = '22222222-2222-2222-2222-222222222222';
 select assert_eq(
-  public.submit_run('Whiskers', 120.0, array[30.0,30.0,20.0,20.0,20.0]::real[], 11),
+  public.submit_run('Whiskers', 120.0, array[30.0,30.0,20.0,20.0,20.0]::real[], public.run_collectible_total()),
   1, 'improved run takes rank 1');
 
 -- A slower run must not overwrite the stored best.
 update public.runs set last_submit_at = now() - interval '1 hour'
   where user_id = '22222222-2222-2222-2222-222222222222';
-select public.submit_run('Whiskers', 300.0, array[60.0,60.0,60.0,60.0,60.0]::real[], 11);
+select public.submit_run('Whiskers', 300.0, array[60.0,60.0,60.0,60.0,60.0]::real[], public.run_collectible_total());
 select assert_eq(
   (select total_time from public.runs
    where user_id = '22222222-2222-2222-2222-222222222222'),
@@ -113,7 +119,7 @@ reset role;
 -- clock -- otherwise the rate limit is dodgeable by submitting junk forever.
 select set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
 select assert_raises(
-  $$select public.submit_run('Whiskers', 110.0, array[30.0,30.0,20.0,15.0,15.0]::real[], 11)$$,
+  $$select public.submit_run('Whiskers', 110.0, array[30.0,30.0,20.0,15.0,15.0]::real[], public.run_collectible_total())$$,
   'clock advances even after a too-slow submit');
 
 -- ================================================================= profiles

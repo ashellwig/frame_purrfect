@@ -45,12 +45,19 @@ const MIN_PASSWORD_LENGTH := 8
 @onready var backend_hint: Label = %BackendHint
 
 var _mode: Mode = Mode.CREDENTIALS
+var _keyboard: KeyboardDismiss
 
 
 func _ready() -> void:
 	Audio.play_music(Audio.MENU_MUSIC)
 	LevelTransition.fade_from_black()
 	message_label.hide()
+	# Every field on this screen opens the phone's keyboard, and tapping the
+	# labels or the space around them focuses nothing, so without this there is
+	# no way to put it away again. See ui/keyboard_dismiss.gd.
+	_keyboard = KeyboardDismiss.watching(
+			[email_edit, password_edit, code_edit] as Array[Control])
+	add_child(_keyboard)
 	_show_backend()
 	_refresh()
 	_offer_google()
@@ -177,6 +184,7 @@ func _attempt(creating: bool) -> void:
 		_say(problem, true)
 		return
 
+	_keyboard.close()
 	_set_busy(true)
 	_say("Working...", false)
 	# Written as an if rather than a ternary: `await (a() if c else b())` puts
@@ -269,6 +277,7 @@ func _submit_code() -> void:
 		_say("enter the code from the email -- numbers only", true)
 		return
 
+	_keyboard.close()
 	_set_busy(true)
 	_say("Checking...", false)
 	var error := await Supabase.verify_email_code(Supabase.pending_email, code)
@@ -320,5 +329,7 @@ func _on_sign_out_button_pressed() -> void:
 
 ## Return to the main menu.
 func _on_back_button_pressed() -> void:
+	# Leaving the scene does not close the keyboard on its own.
+	_keyboard.close()
 	await LevelTransition.fade_to_black()
 	get_tree().change_scene_to_file("res://ui/start_menu.tscn")

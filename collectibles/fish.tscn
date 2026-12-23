@@ -13,6 +13,7 @@ collision_mask = 2
 script = ExtResource("1_collect")
 pickup_sound = ExtResource("2_cronch")
 pickup_volume_db = -1.0
+hud_name = "FISH"
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=2035100553]
 texture = ExtResource("1_y86vo")

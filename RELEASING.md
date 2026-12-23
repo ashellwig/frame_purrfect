@@ -16,8 +16,15 @@ What production actually needs is settings that live in the Supabase dashboard,
 not the repo. `supabase/PRODUCTION.md` is the checklist; in order of how likely
 each is to bite:
 
-1. **Migrations** — done. `supabase migration list --remote` shows `0001` and
-   `0002` on both sides. After any future migration: `supabase db push --remote`.
+1. **Migrations** — `supabase migration list --remote` must show every file in
+   `supabase/migrations/` on both sides. After any new migration:
+   `supabase db push --remote`, or paste the file into the dashboard's SQL
+   editor. **`0003_collectible_total.sql` is required for v1.1.0** — without it
+   the server still expects 11 pickups, rejects every finished run with *"a
+   complete run collects 11 fish, got 18"*, and the global board silently
+   receives nothing. Nothing in CI can catch this: the game and the database are
+   deployed separately, and only the database knows which version of
+   `submit_run()` is live.
 2. **Confirm-signup email template** — done. `supabase/templates/confirmation.html`
    is what makes production send a six-digit code instead of a link.
 3. **SMTP** — done, through Brevo (`smtp-relay.brevo.com:587`). IONOS cannot do
@@ -88,6 +95,32 @@ itch picks the platform from those names.
 If the run fails, fix forward and tag the next patch version. Deleting and
 re-pushing a tag after a release exists leaves the release pointing at stale
 assets.
+
+## 4. iOS, separately
+
+The tag does **not** build iOS — `release.yml` runs on Linux runners and an iOS
+archive needs a Mac with Xcode and the signing identity. Do it by hand after the
+tag, in this order:
+
+1. Bump `application/short_version` and `application/version` on the **iOS**
+   preset in `export_presets.cfg`. `short_version` is what the App Store shows
+   (`1.1.0`); `version` is the build number and must be **higher than every
+   build already uploaded for that version** — App Store Connect refuses a
+   repeat. 1.0.0 was uploaded as build `1.0.0`, so v1.1.0 starts at `2`.
+2. Godot → Export → iOS → *Export Project Only* over `build/ios/`.
+3. **Re-apply the signing fix.** Godot regenerates
+   `build/ios/Frame Purrfect.xcodeproj/project.pbxproj` on every export and
+   writes `CODE_SIGN_IDENTITY = "Apple Distribution"` back into the Release
+   configuration twice — once at project level, once at target level. Both
+   conflict with the automatic signing the target is set to and Xcode refuses to
+   archive. Delete both lines. The file is generated and gitignored, so the fix
+   cannot be committed; it has to be redone each export.
+4. Xcode → set the destination to *Any iOS Device (arm64)* → Product → Archive →
+   Distribute App → App Store Connect.
+5. Processing takes anywhere from fifteen minutes to a couple of hours, then the
+   build appears under TestFlight and asks the export-compliance question. The
+   game talks to Supabase over HTTPS and nothing else, so the standard "uses
+   only exempt encryption" answer applies.
 
 ## Known rough edges
 

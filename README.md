@@ -18,6 +18,7 @@ a feature is one folder. File names are `snake_case`.
 | `hazards/` | Spikes and the hazard area |
 | `levels/` | `world.gd`/`world.tscn` (the level base scene), all five levels, the tile map and its tile sheets |
 | `ui/` | One `.gd`/`.tscn` pair per screen; `ui/theme/` holds the themes and the font |
+| `ui/touch/` | On-screen touch buttons for iOS/Android, and the icons they draw |
 | `core/` | Autoloads with no network ties: `Events`, `Audio`, `RunState`, `Settings` |
 | `audio/` | Generated music and sound effects, and the Music/SFX bus layout |
 | `backend/` | Everything that talks to Supabase: `Supabase`, `SupabaseConfig`, the Google loopback listener and the leaderboard |
@@ -26,6 +27,7 @@ a feature is one folder. File names are `snake_case`.
 | `art/` | Source and reference art (excluded from exports) |
 | `supabase/` | Database migrations, email templates and production notes |
 | `itch/` | itch.io page copy and screenshots |
+| `ios/` | Generated iOS app icon set and launch screen image, read by the export preset |
 | `addons/` | Third-party plugins, kept apart as the guide recommends |
 
 `icon.png` stays at the root because Godot expects the project icon there.
@@ -85,7 +87,10 @@ even parse there.
 ```bash
 godot --headless res://tests/compile_all.tscn   # every script and scene loads
 godot --headless res://tests/level_framing.tscn # every room covers the screen
+godot --headless res://tests/collectible_count.tscn # pickups match what the server expects
 godot --headless res://tests/audio_check.tscn   # buses, loops, what plays when
+godot --headless res://tests/touch_controls_check.tscn  # on-screen button wiring
+godot --headless res://tests/keyboard_dismiss_check.tscn # text fields let go of focus
 godot --headless res://tests/e2e_oauth.tscn     # loopback listener and PKCE
 godot --headless res://tests/e2e_supabase.tscn  # auth, RLS, run submission
 godot --headless res://tests/e2e_flow.tscn      # menus and the board
@@ -142,7 +147,18 @@ impossible fails the build instead of shipping.
 There is one sheet per coat — `actors/cat/cat_sprite_orange_tabby.png` and
 `actors/cat/cat_sprite_tortoiseshell.png` — each 480x40: ten 48x40 frames (2 idle, 6 run,
 2 jump), at the game's 2× art scale so it sits crisply beside the 32 px tiles.
-The app icon is the tabby's first idle frame, built by `tools/make_icon.py`.
+The app icon is the tabby's first idle frame, built by `tools/make_icon.py` at
+1024x1024 -- Apple's own recommended master size for both iOS and macOS, so
+one file covers the Godot project icon, the macOS build and the iOS master
+alike. `tools/make_ios_assets.py` derives every other size iOS asks for from
+that master, plus the launch screen image, into `ios/` (which carries its own
+`.gdignore`: the export preset reads these by path at export time, they are
+never resources the running game loads, and packing them into the .pck would
+grow every export, including the desktop ones nobody installs on a phone).
+Re-run both after changing the cat's idle frame; see the generators' own
+docstrings for why the iOS assets are flat and fully opaque -- no rounded
+corners, no alpha -- where the project icon is not: iOS applies its own
+corner mask and the App Store can refuse a 1024 icon that still has one.
 
 To edit one in [Pixelorama](https://orama-interactive.itch.io/pixelorama):
 
@@ -199,6 +215,16 @@ default, so no import settings need touching. A pickup's sound is an exported
 just picks one. Levels are balanced on the `Music` and `SFX` buses in
 `audio/default_bus_layout.tres`, which the editor's Audio panel edits.
 
+`audio/general/ios/session_category` is **3 (Playback)**, not the default
+0 (Ambient). Ambient is iOS's "background sound" category and is muted by the
+ring/silent switch, so the whole game was silent on a phone with the switch
+flipped — which looks exactly like a build that shipped without its audio.
+Playback is the category for audio that *is* the point of the app, and it
+sounds with the switch either way. `mix_with_others` stays `false`, so the game
+takes the output rather than playing over whatever music is already going.
+(`project.godot` cannot carry a comment saying this: the editor strips comments
+from it on every save, which is why it is written down here.)
+
 ### Releasing
 
 A release is a git tag: push `v0.1.0` and
@@ -210,6 +236,54 @@ talk to the hosted Supabase project, so `TARGET` in `backend/supabase_config.gd`
 (unsigned builds, no Windows `.exe` icon).
 
 ### Controls and Flow
+
+On a touchscreen -- an iOS/Android export, or a desktop with one attached --
+`ui/touch/touch_controls.tscn` shows Left/Right/Jump/Pause buttons over every
+level. Each `TouchScreenButton` carries its own `action` string, so Godot
+drives `Input` directly; `player.gd` reads `Input.is_action_pressed()` and
+`get_axis()` exactly as it does for the keyboard, and `pause_screen.gd` reacts
+to the "pause" action exactly as it reacts to Escape -- neither needed to
+change. `TouchScreenButton` is a `Node2D`, not a `Button`, so it is invisible
+to `Audio`'s "every button clicks" wiring -- these are held, not tapped, and a
+click on every frame-perfect jump would get old fast. The buttons hide
+whenever the tree is paused, so one held into the countdown, the pause menu or
+the level-complete screen cannot keep walking the cat once that screen is up;
+PauseButton only has to get a player *into* the pause screen, since its
+Resume/Main Menu buttons are plain `Control`s and already touchable regardless.
+Regenerate the icons with `python3 -I tools/draw_touch_icons.py` if you change
+them; see that script for why they are drawn flat (no anti-aliasing) rather
+than supersampled like the app icon.
+
+Button placement was chosen blind and then verified on a real iPhone (14
+Pro/15-class, A16) over USB from Xcode: Left/Right/Jump sit comfortably inside
+the home-indicator gesture zone at the current ~30 px bottom margin, and Pause
+sits alone in the top-left corner, clear of the FISH/RUN counter in the top
+right.
+
+Mobile screens are rarely 16:9 like the game's own 960x540, and
+`window/stretch/scale_mode` is `integer` for crisp pixels on desktop -- where
+the window is always an exact multiple of the viewport -- but `fractional` on
+mobile via the `.mobile` feature-tag override in `project.godot`, so a phone's
+off-ratio screen is filled rather than leaving unscaled margin on top of the
+letterboxing the aspect mismatch already costs. `stretch/aspect` stays at its
+default ("keep") on both: it decides how the mismatch is handled, not which
+scale is picked, and "expand" would show world past what each level's camera
+clamp was sized for.
+
+Any screen with a text field attaches a
+[`KeyboardDismiss`](ui/keyboard_dismiss.gd). Godot opens the phone's keyboard
+when a `LineEdit` or `TextEdit` takes focus and closes it when that focus goes
+away, which on a desktop happens by itself — some other control takes the click.
+On a phone it frequently does not: a tap on a label, a container, or the
+background focuses nothing, so the field keeps focus and the keyboard stays up
+over the bottom half of a 540 px-tall screen. It also survives `editable =
+false` and hiding the field, which is how the leaderboard name prompt left the
+keyboard covering its own result line. `KeyboardDismiss` watches for a press
+outside the field and closes it; screens additionally call `close()` where they
+know typing is finished (on submit, and before leaving the scene). It uses
+`_input` rather than `_gui_input` because the containers in between have
+`mouse_filter = STOP` and swallow the press before any handler on the root sees
+it.
 
 Escape pauses, with Resume and Main Menu. The pause overlay runs with
 `process_mode = ALWAYS` so it still receives input while the tree is paused --
@@ -233,9 +307,24 @@ null behind.
 ### Runs and the Leaderboard
 
 A *run* is one playthrough of every level. `RunState` (autoload) holds the
-per-level times and fish counts and is reset by **Start Game**; the completion
+per-level times and pickup counts and is reset by **Start Game**; the completion
 screen reads it, asks for a name, and hands the result to `Leaderboard`
 (autoload), which ranks by total time.
+
+**The pickup total is written down twice and nothing links the copies.** A
+level cannot be finished without every pickup in it, so a complete run always
+reports the same number — which is why `submit_run()` on the server rejects any
+other value as a forged payload. The server cannot see the scenes, so the number
+lives in `run_collectible_total()` in
+[`0003_collectible_total.sql`](supabase/migrations/0003_collectible_total.sql)
+as well as in `RunState.RUN_COLLECTIBLES`. It was 11 when the levels were first
+drawn; widening them to fill the 960x540 viewport took it to 18, the SQL was not
+updated, and from then on every finished run was refused with *"a complete run
+collects 11 fish, got 18"* and saved locally only. Change a level's pickups and
+you must change the constant, the SQL function, **and redeploy the function**.
+[`tests/collectible_count.gd`](tests/collectible_count.gd) counts what the
+levels actually hold and fails if the constant drifts; keeping the SQL in step
+with the constant is still on you.
 
 Entries are stored as JSON at `user://leaderboard.json` — per-machine, with no
 account behind it. **When sign-in via Google/Apple/Facebook lands, that is the

@@ -1,5 +1,12 @@
 extends Control
 ## End of a full playthrough: show the total, take a name, record the run.
+##
+## The name field kept focus through `editable = false`, through hiding the
+## prompt, and through the whole wait for the server, so on a phone the system
+## keyboard stayed up over the result line and the Leaderboard button with no
+## way to dismiss it. `KeyboardDismiss` handles the tap-away case; this screen
+## calls `close()` on it at the points where it knows the player has finished
+## typing.
 
 
 @onready var total_label: Label = %TotalLabel
@@ -10,6 +17,8 @@ extends Control
 @onready var result_label: Label = %ResultLabel
 @onready var leaderboard_button: Button = %LeaderboardButton
 @onready var menu_button: Button = %MenuButton
+
+var _keyboard: KeyboardDismiss
 
 
 func _ready() -> void:
@@ -24,11 +33,19 @@ func _ready() -> void:
 	name_edit.text = RunState.player_name
 	result_label.hide()
 
+	_keyboard = KeyboardDismiss.watching([name_edit] as Array[Control])
+	add_child(_keyboard)
+
 	# Nothing to submit if the run never recorded a level (e.g. the scene was
 	# opened directly), so skip straight to the buttons.
 	if RunState.level_times.is_empty():
 		name_prompt.hide()
 		menu_button.grab_focus()
+	elif KeyboardDismiss.in_use():
+		# Focusing the field would open the system keyboard over the totals the
+		# player just earned, before they have read them. Let them tap the field
+		# when they are ready.
+		submit_button.grab_focus()
 	else:
 		name_edit.grab_focus()
 
@@ -44,6 +61,10 @@ func _format_splits() -> String:
 func _submit() -> void:
 	var entered: String = Leaderboard.sanitize_name(name_edit.text)
 	RunState.player_name = entered
+
+	# Before the await, not after: the request can take seconds, and the keyboard
+	# must not sit over "Saving..." for all of them.
+	_keyboard.close()
 
 	# Mashing Enter would otherwise post the run several times over.
 	submit_button.disabled = true
@@ -89,12 +110,16 @@ func _on_name_edit_text_submitted(_text: String) -> void:
 
 ## Show the leaderboard on pressing the "LeaderboardButton".
 func _on_leaderboard_button_pressed() -> void:
+	# Leaving the scene does not close the keyboard on its own, and the next
+	# screen has nothing to type into.
+	_keyboard.close()
 	await LevelTransition.fade_to_black()
 	get_tree().change_scene_to_file("res://ui/leaderboard_screen.tscn")
 
 
 ## Return to main menu on pressing the "MenuButton".
 func _on_menu_button_pressed() -> void:
+	_keyboard.close()
 	Leaderboard.last_rank = -1
 	await LevelTransition.fade_to_black()
 	get_tree().change_scene_to_file("res://ui/start_menu.tscn")

@@ -54,7 +54,7 @@ func _ready() -> void:
 		"p_name": "Mittens",
 		"p_total": 131.75,
 		"p_splits": [30.5, 33.25, 33.0, 20.0, 15.0],
-		"p_collectibles": 11,
+		"p_collectibles": RunState.RUN_COLLECTIBLES,
 	})
 	_check("valid run accepted", good["ok"], true)
 	_check("ranked first", good["data"], 1)
@@ -96,7 +96,7 @@ func _ready() -> void:
 		"p_name": "Hax",
 		"p_total": 0.5,
 		"p_splits": [0.1, 0.1, 0.1, 0.1, 0.1],
-		"p_collectibles": 11,
+		"p_collectibles": RunState.RUN_COLLECTIBLES,
 	})
 	_check("forged run rejected", forged["ok"], false)
 	_check("rejected by validation, not the rate limit",

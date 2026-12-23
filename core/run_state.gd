@@ -1,10 +1,23 @@
 extends Node
-## Tracks the current playthrough: per-level times and fish collected.
+## Tracks the current playthrough: per-level times and pickups collected.
 ##
 ## Autoloaded as `RunState`. Reset at the start of a run, appended to as each
 ## level is completed, and read by the completion screen when it writes a
 ## leaderboard entry.
 
+
+## Pickups a complete playthrough collects: fish on levels one, three and five
+## (3 + 4 + 4), hearts on two and four (3 + 4).
+##
+## A level cannot be finished without every pickup in it, so this is a constant
+## for a full run, which is why the server validates against it -- see
+## `run_collectible_total()` in supabase/migrations/0003_collectible_total.sql.
+## The two numbers are the same fact on either side of the network and nothing
+## links them automatically, so `tests/collectible_count.gd` counts what the
+## levels actually contain and fails if this drifts. Change a level's pickups
+## and you must change this, the SQL function, and redeploy the function --
+## otherwise the server rejects every finished run.
+const RUN_COLLECTIBLES := 18
 
 ## Seconds taken per completed level, in play order.
 var level_times: Array[float] = []
