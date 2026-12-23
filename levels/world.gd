@@ -29,7 +29,7 @@ var _collectibles: Array[Collectible] = []
 @onready var start_in: ColorRect = %StartIn
 @onready var start_in_label: Label = %StartInLabel
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
-@onready var level_time_lable: Label = %LevelTimeLable
+@onready var run_time_label: Label = %RunTimeLabel
 @onready var fish_count_label: Label = %FishCountLabel
 @onready var level_tile_map: TileMapLayer = $LevelTileMap
 @onready var run_count_label: Label = %RunCountLabel
@@ -53,6 +53,10 @@ func _ready() -> void:
 	Events.collectible_collected.connect(_on_collectible_collected)
 	Events.player_died.connect(_on_player_died)
 
+	# Fixed for the whole level: the attempt number only moves on Start Game.
+	# `maxi` so a level opened straight from the editor, with no Start Game
+	# behind it, reads "RUN 1" rather than "RUN 0".
+	run_count_label.text = "RUN %d" % [maxi(RunState.run_number, 1)]
 	_update_counters()
 
 	get_tree().paused = true
@@ -68,9 +72,22 @@ func _ready() -> void:
 	start_level_msec = Time.get_ticks_msec()
 
 
+## Keep the clock honest.
+##
+## `level_time` is this level's own split, which is what gets recorded. The HUD
+## shows the whole run instead: the splits already banked plus however far into
+## this level you are. A per-level clock reset to zero on every level boundary,
+## so on level five it read as though the run had just begun -- and the run's
+## real total only appeared on the completion screen, which is far too late to
+## be racing against.
+##
+## `_process` stops while the tree is paused -- the countdown, the pause menu,
+## the level-complete screen -- so none of those time against you, and a level
+## banked by `finish_level()` cannot be counted twice.
 func _process(_delta: float) -> void:
 	level_time = Time.get_ticks_msec() - start_level_msec
-	level_time_lable.text = RunState.format_time(level_time / 1000.0)
+	run_time_label.text = RunState.format_time(
+			RunState.total_time() + level_time / 1000.0)
 
 
 ## How many pickups in this level have been collected.
@@ -82,11 +99,13 @@ func collected_count() -> int:
 	return count
 
 
+## Refresh the pickup counter. The RUN line is not touched here: it is the
+## attempt number, set once in `_ready()`, and it used to be a running total of
+## pickups -- which meant it fell back down every time a death handed them in.
 func _update_counters() -> void:
 	var collected: int = collected_count()
 	fish_count_label.text = "%s %d/%d" % [
 			_pickup_noun(), collected, _collectibles.size()]
-	run_count_label.text = "RUN %d" % [RunState.total_collectibles() + collected]
 
 
 ## What to call this level's pickups in the HUD. Levels two and four collect

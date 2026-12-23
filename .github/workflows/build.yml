@@ -93,6 +93,8 @@ jobs:
           grep -q "RESULT PASS" framing.log
           ~/godot/godot --headless res://tests/keyboard_dismiss_check.tscn 2>&1 | tee keyboard.log
           grep -q "RESULT PASS" keyboard.log
+          ~/godot/godot --headless res://tests/run_state_check.tscn 2>&1 | tee runstate.log
+          grep -q "RESULT PASS" runstate.log
 
   export:
     name: Export ${{ matrix.preset }}

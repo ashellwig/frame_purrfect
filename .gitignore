@@ -4,7 +4,17 @@
 
 # Exported builds. Produced by CI and attached to the workflow run as artifacts;
 # a 100 MB binary has no business in git.
-/build/
+#
+# `/build/*` rather than `/build/`, so the .gdignore below can be re-included:
+# git will not look inside an ignored *directory*, and a negation for a file
+# under one has no effect.
+/build/*
+# Tracked on purpose, and the only thing in build/ that is. It stops Godot
+# importing its own export output: without it the editor imports the PNGs the
+# iOS exporter wrote into build/ios/, drops .png.import files inside the Xcode
+# asset catalog beside the app icons, and then errors on the stale splash
+# imageset left by the previous export.
+!/build/.gdignore
 
 # Godot-specific ignores
 .import/
@@ -13,9 +23,14 @@ export.cfg
 # export_presets.cfg is deliberately NOT ignored, unlike Godot's stock
 # .gitignore. CI exports the game from it, so it has to be in the repo or every
 # build would be configured by hand. The file is only risky when it holds
-# credentials -- an Android keystore password, an Apple notarisation key -- and
-# this project signs nothing, so there is nothing in it to leak. Check again
-# before adding a signed platform.
+# credentials -- an Android keystore password, an Apple notarisation key.
+#
+# iOS is signed, so this was checked again: the preset carries the team id
+# (6DAUF4F9LC, which is public -- it is in every signed binary) and leaves both
+# provisioning_profile_specifier fields empty, because the target signs
+# automatically and Xcode holds the certificates in the keychain. No secret
+# passes through this file. Check again before adding Android, whose keystore
+# password would go straight into it.
 
 # Godot-addons ignores
 ~*

@@ -107,16 +107,44 @@ tag, in this order:
    (`1.1.0`); `version` is the build number and must be **higher than every
    build already uploaded for that version** — App Store Connect refuses a
    repeat. 1.0.0 was uploaded as build `1.0.0`, so v1.1.0 starts at `2`.
-2. Godot → Export → iOS → *Export Project Only* over `build/ios/`.
-3. **Re-apply the signing fix.** Godot regenerates
-   `build/ios/Frame Purrfect.xcodeproj/project.pbxproj` on every export and
-   writes `CODE_SIGN_IDENTITY = "Apple Distribution"` back into the Release
-   configuration twice — once at project level, once at target level. Both
-   conflict with the automatic signing the target is set to and Xcode refuses to
-   archive. Delete both lines. The file is generated and gitignored, so the fix
-   cannot be committed; it has to be redone each export.
-4. Xcode → set the destination to *Any iOS Device (arm64)* → Product → Archive →
-   Distribute App → App Store Connect.
+2. Export. Either Godot → Export → iOS → *Export Project Only*, or from a
+   terminal, which is the same thing without the dialog:
+
+   ```bash
+   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . \
+     --export-release "iOS" "build/ios/Frame Purrfect.xcodeproj"
+   ```
+
+3. **Run the post-export fixes.** Godot regenerates all of `build/ios/` on every
+   export, so these cannot be committed — the files they edit are generated and
+   gitignored.
+
+   ```bash
+   python3 -I tools/fix_ios_export.py
+   ```
+
+   It removes the two `CODE_SIGN_IDENTITY = "Apple Distribution"` lines Godot
+   writes back into the Release configuration (they contradict the automatic
+   signing the target is set to, and Xcode refuses to archive with a signing
+   conflict), drops the three empty `NS*UsageDescription` keys (the game uses no
+   camera, microphone or photo library, so there is no honest purpose string to
+   put in them, and an empty one is an App Review rejection), then checks every
+   icon size, the launch screen and the version the build will carry. It is
+   idempotent and exits non-zero if anything is missing, so it can gate the
+   archive.
+
+4. Archive and upload. Xcode → *Any iOS Device (arm64)* → Product → Archive →
+   Distribute App → App Store Connect, or from a terminal:
+
+   ```bash
+   xcodebuild archive -project "build/ios/Frame Purrfect.xcodeproj" -scheme "Frame Purrfect" -configuration Release -destination "generic/platform=iOS" -archivePath "$HOME/Library/Developer/Xcode/Archives/$(date +%F)/Frame Purrfect.xcarchive" -allowProvisioningUpdates
+   ```
+
+   then `xcodebuild -exportArchive` with an options plist of `method:
+   app-store-connect` and `destination: upload`. The archive signs with a
+   development identity and is re-signed for distribution on the way out; that
+   is normal for automatic signing, and App Store Connect accepting the upload
+   is the proof it worked.
 5. Processing takes anywhere from fifteen minutes to a couple of hours, then the
    build appears under TestFlight and asks the export-compliance question. The
    game talks to Supabase over HTTPS and nothing else, so the standard "uses

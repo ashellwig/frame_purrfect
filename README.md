@@ -91,6 +91,7 @@ godot --headless res://tests/collectible_count.tscn # pickups match what the ser
 godot --headless res://tests/audio_check.tscn   # buses, loops, what plays when
 godot --headless res://tests/touch_controls_check.tscn  # on-screen button wiring
 godot --headless res://tests/keyboard_dismiss_check.tscn # text fields let go of focus
+godot --headless res://tests/run_state_check.tscn # the run clock and the attempt counter
 godot --headless res://tests/e2e_oauth.tscn     # loopback listener and PKCE
 godot --headless res://tests/e2e_supabase.tscn  # auth, RLS, run submission
 godot --headless res://tests/e2e_flow.tscn      # menus and the board
@@ -310,6 +311,27 @@ A *run* is one playthrough of every level. `RunState` (autoload) holds the
 per-level times and pickup counts and is reset by **Start Game**; the completion
 screen reads it, asks for a name, and hands the result to `Leaderboard`
 (autoload), which ranks by total time.
+
+The HUD shows three numbers and each one means a different thing, which is
+worth stating because two of them used to mean something else:
+
+| HUD | Means | Changes when |
+| --- | --- | --- |
+| clock | **the whole run** — banked splits plus progress through this level | every frame the tree is not paused |
+| `FISH 2/3` / `HEARTS 2/3` | pickups in **this level** | a pickup is taken, or a death hands them back |
+| `RUN n` | the **attempt number** | **Start Game**, and nothing else |
+
+`RUN n` is not a score and has nothing to do with pickups. Dying does not
+advance it — a death is part of the attempt, and in a game built to kill you a
+counter that moved on every death would say nothing. It lives in
+`Settings.attempts` and is stored in `user://settings.json`, so it survives
+quitting: "RUN 47" is the story, and a counter that went back to 1 every launch
+would not be one. It was previously a running total of pickups, which meant it
+fell *back down* whenever a death returned a level's pickups. The clock was
+previously the current level's split alone, so it reset to zero at every level
+boundary and the run's real total first appeared on the completion screen —
+after the race was over. [`tests/run_state_check.gd`](tests/run_state_check.gd)
+pins all of this down.
 
 **The pickup total is written down twice and nothing links the copies.** A
 level cannot be finished without every pickup in it, so a complete run always

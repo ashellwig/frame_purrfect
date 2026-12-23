@@ -20,6 +20,20 @@ const COAT_LABELS := {
 	"tortoiseshell": "Tortoiseshell",
 }
 
+## How many times **Start Game** has been pressed on this machine.
+##
+## The HUD's "RUN n" is this: which attempt you are on, not a score and nothing
+## to do with pickups. Dying does not advance it -- a death is part of the
+## attempt, and in a game built to kill you a counter that moved on every death
+## would say nothing. Only starting again advances it.
+##
+## Stored rather than kept in memory, because the attempt count is the whole
+## story in a game like this: "RUN 47" is worth something and a counter that
+## went back to 1 every launch would not be. Zero until the first Start Game;
+## the HUD shows at least 1 so a level opened straight from the editor still
+## reads sensibly.
+var attempts: int = 0
+
 var coat: String = "orange_tabby":
 	set(value):
 		var clean := value if COATS.has(value) else COATS[0]
@@ -43,12 +57,19 @@ func coat_label() -> String:
 	return str(COAT_LABELS.get(coat, coat))
 
 
+## Count a new attempt and return its number. Called by `RunState.begin_run()`.
+func begin_attempt() -> int:
+	attempts += 1
+	_save()
+	return attempts
+
+
 func _save() -> void:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
 		push_warning("Settings: could not write %s" % SAVE_PATH)
 		return
-	file.store_string(JSON.stringify({"coat": coat}, "\t"))
+	file.store_string(JSON.stringify({"coat": coat, "attempts": attempts}, "\t"))
 
 
 func _load() -> void:
@@ -63,6 +84,10 @@ func _load() -> void:
 	if not parsed is Dictionary:
 		push_warning("Settings: %s is not valid JSON, using defaults" % SAVE_PATH)
 		return
+	# Before the coat, not after: setting the coat re-saves, and a save that ran
+	# while `attempts` was still 0 would write the stored count away.
+	attempts = maxi(int((parsed as Dictionary).get("attempts", 0)), 0)
+
 	var stored := str((parsed as Dictionary).get("coat", ""))
 	# This runs through the setter, which re-saves and emits coat_changed. Both
 	# are harmless during _ready: the file is rewritten with what it already

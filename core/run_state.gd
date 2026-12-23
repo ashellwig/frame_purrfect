@@ -28,11 +28,25 @@ var level_collectibles: Array[int] = []
 ## Name the player last submitted, reused to prefill the next prompt.
 var player_name: String = ""
 
+## Which attempt this is -- the HUD's "RUN n". 0 until the first Start Game, so
+## a level launched straight from the editor has no attempt behind it.
+##
+## Set from `Settings.attempts`, which is where it is stored and where the
+## reasoning for keeping it lives. It is deliberately NOT cleared by
+## `begin_run()`: the whole point is that it survives one.
+var run_number: int = 0
+
 
 ## Clear everything but the remembered name, ready for a fresh run.
+##
+## This is the one place an attempt is counted. Deaths do not reach it -- a
+## respawn restores the level and a checkpoint bounce changes scene, neither of
+## which starts a new run -- so pressing Start Game is the only thing that
+## advances "RUN n", which is exactly the rule.
 func begin_run() -> void:
 	level_times.clear()
 	level_collectibles.clear()
+	run_number = Settings.begin_attempt()
 
 
 ## Record a finished level.
