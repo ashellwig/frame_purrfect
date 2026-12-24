@@ -11,6 +11,22 @@ signal exit_to_menu()
 
 @onready var resume_button: Button = %ResumeButton
 @onready var menu_button: Button = %PauseMenuButton
+@onready var music_button: CheckButton = %MusicButton
+
+
+## The toggle reads "Music" and is ON when the music is playing, which is the
+## way round a player expects a named switch to work -- `Settings.music_muted`
+## is the inverse of it.
+##
+## Pausing is the natural place for this: it is where you end up when the track
+## has gone round for the fortieth time, and the same switch is on the profile
+## screen for anyone who wants it off before they start.
+func _ready() -> void:
+	music_button.set_pressed_no_signal(not Settings.music_muted)
+
+
+func _on_music_button_toggled(pressed: bool) -> void:
+	Settings.music_muted = not pressed
 
 
 func _unhandled_input(event: InputEvent) -> void:

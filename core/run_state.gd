@@ -19,7 +19,28 @@ extends Node
 ## otherwise the server rejects every finished run.
 const RUN_COLLECTIBLES := 18
 
+## Seconds of play since Start Game, deaths and retries included.
+##
+## This is the run's actual length and what the leaderboard ranks. It is
+## advanced by `levels/world.gd::_process()` and cleared by `begin_run()` and
+## nothing else -- not by dying, not by a checkpoint bounce back to level
+## three, not by Retry. A run you spent four minutes on took four minutes,
+## however many of them the cat spent on spikes.
+##
+## It used to be the sum of `level_times`, which quietly excluded every failed
+## attempt: dying on level five and bouncing to three dropped three splits and
+## the clock fell backwards on screen.
+##
+## Accumulated from `delta` rather than read off the wall clock, so the time
+## the tree spends paused -- the countdown, the pause menu, the level-complete
+## screen -- is free, as it always was.
+var run_seconds: float = 0.0
+
 ## Seconds taken per completed level, in play order.
+##
+## A breakdown of the attempts that worked, so these sum to *less* than
+## `run_seconds` on any run that cost a death. The server knows: see the note on
+## the total in supabase/migrations/0005_time_floors.sql.
 var level_times: Array[float] = []
 
 ## Collectibles picked up per completed level, in play order.
@@ -44,6 +65,7 @@ var run_number: int = 0
 ## which starts a new run -- so pressing Start Game is the only thing that
 ## advances "RUN n", which is exactly the rule.
 func begin_run() -> void:
+	run_seconds = 0.0
 	level_times.clear()
 	level_collectibles.clear()
 	run_number = Settings.begin_attempt()
@@ -68,8 +90,15 @@ func rewind_to(count: int) -> void:
 		level_collectibles.resize(keep)
 
 
-## Total seconds across every level completed so far.
+## How long this run has taken, deaths included. What the board ranks.
 func total_time() -> float:
+	return run_seconds
+
+
+## Sum of the completed levels' splits, which is less than `total_time()` by
+## whatever the deaths cost. Used to show the difference, and by the test that
+## checks the two still relate the way the server expects.
+func splits_total() -> float:
 	var total: float = 0.0
 	for seconds in level_times:
 		total += seconds

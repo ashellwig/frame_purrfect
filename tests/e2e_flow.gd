@@ -133,7 +133,11 @@ func _ready() -> void:
 	# tests/collectible_count.gd now checks these against the scenes themselves.
 	var pickups: Array[int] = [3, 3, 4, 4, 4]
 	for i in splits.size():
+		RunState.run_seconds += splits[i]
 		RunState.finish_level(splits[i], pickups[i])
+	# Deaths, which the run clock counts and the splits do not. The server now
+	# accepts a total above the sum for exactly this reason.
+	RunState.run_seconds += 24.0
 	_check("run totals the pickups the server expects",
 			RunState.total_collectibles(), RunState.RUN_COLLECTIBLES)
 

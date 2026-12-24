@@ -28,6 +28,7 @@ const ERROR_COLOUR := Color(0.95, 0.55, 0.55)
 @onready var delete_account_button: Button = %DeleteAccountButton
 @onready var cancel_delete_button: Button = %CancelDeleteButton
 @onready var message_label: Label = %MessageLabel
+@onready var music_button: CheckButton = %MusicButton
 @onready var back_button: Button = %BackButton
 
 var _keyboard: KeyboardDismiss
@@ -48,6 +49,10 @@ func _ready() -> void:
 			[bio_edit, new_email_edit] as Array[Control])
 	add_child(_keyboard)
 	bio_edit.text_changed.connect(_on_bio_changed)
+	# ON means the music plays, so the switch matches its own label; the stored
+	# setting is the inverse. Same control as the one on the pause screen, here
+	# for anyone who wants it off before they start rather than mid-level.
+	music_button.set_pressed_no_signal(not Settings.music_muted)
 	_refresh_coat()
 	await _load()
 
@@ -138,6 +143,10 @@ func _set_coat(coat: String) -> void:
 	# Signed out there is nowhere to push it; Settings has already saved it.
 	if Supabase.is_signed_in():
 		_say("Press Save Profile to keep this on your account.", false)
+
+
+func _on_music_button_toggled(pressed: bool) -> void:
+	Settings.music_muted = not pressed
 
 
 func _on_tabby_button_pressed() -> void:

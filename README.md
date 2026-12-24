@@ -94,6 +94,7 @@ godot --headless res://tests/audio_check.tscn   # buses, loops, what plays when
 godot --headless res://tests/touch_controls_check.tscn  # on-screen button wiring
 godot --headless res://tests/keyboard_dismiss_check.tscn # text fields let go of focus
 godot --headless res://tests/run_state_check.tscn # the run clock and the attempt counter
+godot --headless res://tests/time_floors.tscn   # leaderboard floors cannot reject a real run
 godot --headless res://tests/delete_account_check.tscn # the Delete Account control arms safely
 godot --headless res://tests/e2e_oauth.tscn     # loopback listener and PKCE
 godot --headless res://tests/e2e_supabase.tscn  # auth, RLS, run submission
@@ -320,7 +321,7 @@ worth stating because two of them used to mean something else:
 
 | HUD | Means | Changes when |
 | --- | --- | --- |
-| clock | **the whole run** — banked splits plus progress through this level | every frame the tree is not paused |
+| clock | **the whole run**, deaths and retries included | every frame the tree is not paused |
 | `FISH 2/3` / `HEARTS 2/3` | pickups in **this level** | a pickup is taken, or a death hands them back |
 | `RUN n` | the **attempt number** | **Start Game**, and nothing else |
 
@@ -330,11 +331,29 @@ counter that moved on every death would say nothing. It lives in
 `Settings.attempts` and is stored in `user://settings.json`, so it survives
 quitting: "RUN 47" is the story, and a counter that went back to 1 every launch
 would not be one. It was previously a running total of pickups, which meant it
-fell *back down* whenever a death returned a level's pickups. The clock was
-previously the current level's split alone, so it reset to zero at every level
-boundary and the run's real total first appeared on the completion screen —
-after the race was over. [`tests/run_state_check.gd`](tests/run_state_check.gd)
-pins all of this down.
+fell *back down* whenever a death returned a level's pickups.
+
+The clock has been wrong twice. First it was the current level's split alone, so
+it reset to zero at every level boundary. Then it was the sum of the banked
+splits, which *fell backwards* when a checkpoint bounce from level five
+discarded three of them. It is now `RunState.run_seconds`, accumulated in
+`levels/world.gd::_process()` and cleared by `begin_run()` and nothing else — so
+it keeps climbing through a death, a Retry and a checkpoint bounce, and stops
+only when you start again. Time the tree spends paused is still free.
+
+**The splits therefore sum to less than the total**, by whatever the deaths
+cost, and the completion screen names the difference (`+1:04 dying`) rather than
+leaving it looking like an arithmetic error. `submit_run()` knows: its
+total-versus-splits check is one-sided, because the total contains the splits
+and so can only be larger.
+[`tests/run_state_check.gd`](tests/run_state_check.gd) pins all of this down.
+
+**Music can be muted** from the pause screen or the profile screen. The switch
+reads "Music" and is ON when it plays, so it matches its own label;
+`Settings.music_muted` is the inverse and is stored in `user://settings.json`.
+It mutes the **Music bus** rather than stopping the player, so the track keeps
+its position and unmuting drops back into it. Sound effects are untouched on
+purpose — the meow is how you learn you died.
 
 **The pickup total is written down twice and nothing links the copies.** A
 level cannot be finished without every pickup in it, so a complete run always

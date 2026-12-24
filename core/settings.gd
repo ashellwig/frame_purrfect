@@ -8,6 +8,7 @@ extends Node
 ## `runs`; this is the seam to replace if that becomes worth doing.
 
 signal coat_changed(coat: String)
+signal music_muted_changed(muted: bool)
 
 const SAVE_PATH := "user://settings.json"
 
@@ -33,6 +34,21 @@ const COAT_LABELS := {
 ## the HUD shows at least 1 so a level opened straight from the editor still
 ## reads sensibly.
 var attempts: int = 0
+
+## Whether the music is silenced. Sound effects are unaffected: the cat's meow
+## is a signal that you died, while the music is the part someone playing a
+## level for the fortieth time stops wanting to hear.
+##
+## Applied by `Audio` to the Music bus rather than by stopping the player, so
+## the track keeps its position and unmuting drops you back into it instead of
+## restarting it from the top.
+var music_muted: bool = false:
+	set(value):
+		if value == music_muted:
+			return
+		music_muted = value
+		_save()
+		music_muted_changed.emit(music_muted)
 
 var coat: String = "orange_tabby":
 	set(value):
@@ -69,7 +85,11 @@ func _save() -> void:
 	if file == null:
 		push_warning("Settings: could not write %s" % SAVE_PATH)
 		return
-	file.store_string(JSON.stringify({"coat": coat, "attempts": attempts}, "\t"))
+	file.store_string(JSON.stringify({
+		"coat": coat,
+		"attempts": attempts,
+		"music_muted": music_muted,
+	}, "\t"))
 
 
 func _load() -> void:
@@ -85,8 +105,12 @@ func _load() -> void:
 		push_warning("Settings: %s is not valid JSON, using defaults" % SAVE_PATH)
 		return
 	# Before the coat, not after: setting the coat re-saves, and a save that ran
-	# while `attempts` was still 0 would write the stored count away.
+	# while these were still at their defaults would write the stored values
+	# away. `music_muted` is assigned directly rather than through its setter for
+	# the same reason -- the setter saves too, and nothing has connected to
+	# `music_muted_changed` this early anyway.
 	attempts = maxi(int((parsed as Dictionary).get("attempts", 0)), 0)
+	music_muted = bool((parsed as Dictionary).get("music_muted", false))
 
 	var stored := str((parsed as Dictionary).get("coat", ""))
 	# This runs through the setter, which re-saves and emits coat_changed. Both

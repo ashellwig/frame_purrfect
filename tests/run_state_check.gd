@@ -29,6 +29,7 @@ func _ready() -> void:
 	_deaths_do_not_advance_the_attempt()
 	_attempts_survive_a_reload()
 	_time_totals_the_run()
+	_music_can_be_muted()
 
 	# Leave the player's own count as we found it.
 	Settings.attempts = _restore_attempts
@@ -84,26 +85,91 @@ func _attempts_survive_a_reload() -> void:
 	_check("and the next run carries on from it", RunState.run_number, 42)
 
 
-## The clock the HUD shows is the whole run, not the level.
+## The clock is the whole run, and dying does not wind it back.
 func _time_totals_the_run() -> void:
 	RunState.begin_run()
 	_check("a fresh run starts at zero", RunState.total_time(), 0.0)
 
+	# world.gd::_process() does this every frame while the tree is not paused.
+	RunState.run_seconds += 31.5
 	RunState.finish_level(31.5, 3)
+	RunState.run_seconds += 28.5
 	RunState.finish_level(28.5, 3)
-	_check("banked splits add up", RunState.total_time(), 60.0)
+	_check("the clock is the run so far", RunState.total_time(), 60.0)
+	_check("and matches the splits while nothing has gone wrong",
+			RunState.splits_total(), 60.0)
 
-	# What world.gd::_process() puts on screen: everything banked, plus however
-	# far into the current level you are.
-	var into_this_level: float = 12.25
-	_check("the HUD clock counts on from the banked total",
-			RunState.format_time(RunState.total_time() + into_this_level),
-			"1:12.25")
+	# Now die on level three and bounce back to it: the two splits past the
+	# checkpoint go, the seconds spent earning them do not.
+	RunState.run_seconds += 40.0
+	RunState.finish_level(40.0, 4)
+	RunState.run_seconds += 18.0
+	RunState.rewind_to(2)
 
-	# The same seconds through the old per-level clock, for contrast: this is
-	# what the player saw on level three of a two-minute run.
-	_check("a per-level clock would have shown only this",
-			RunState.format_time(into_this_level), "12.25s")
+	_check("dying drops the split", RunState.level_times.size(), 2)
+	_check("but the clock keeps every second of it",
+			RunState.total_time(), 118.0)
+	_check("so the splits now add up to less",
+			RunState.splits_total(), 60.0)
+	_check("and the difference is what the deaths cost",
+			RunState.total_time() - RunState.splits_total(), 58.0)
+
+	# The bug this replaced: the clock was the split sum, so this bounce made
+	# the number on screen jump backwards from 1:40 to 1:00.
+	_check("the old clock would have fallen back to this",
+			RunState.format_time(RunState.splits_total()), "1:00.00")
+	_check("while the HUD now reads", RunState.format_time(RunState.total_time()),
+			"1:58.00")
+
+	# Only Start Game resets it.
+	RunState.begin_run()
+	_check("a new run starts the clock over", RunState.total_time(), 0.0)
+
+
+## Muting silences the Music bus and nothing else, and it is remembered.
+func _music_can_be_muted() -> void:
+	var was_muted: bool = Settings.music_muted
+	var sfx: int = AudioServer.get_bus_index(Audio.SFX_BUS)
+
+	Settings.music_muted = false
+	_check("music plays by default", Audio.music_muted(), false)
+
+	Settings.music_muted = true
+	_check("muting silences the Music bus", Audio.music_muted(), true)
+	# The meow is how you know you died; muting the music must not take it.
+	_check("and leaves the SFX bus alone", AudioServer.is_bus_mute(sfx), false)
+
+	# Persistence is checked against the file rather than by setting the value
+	# back and forth: the setter saves, so assigning `false` to simulate a
+	# restart would overwrite the very thing being tested.
+	_check("muting is written to disk", _stored_music_muted(), true)
+
+	# Reading it back leaves it set. `_load()` assigns the field directly rather
+	# than through the setter -- that is what stops a load re-saving -- so it
+	# emits nothing, and the bus is applied by `Audio._ready()` afterwards.
+	# Autoload order makes that safe: project.godot lists Settings before Audio,
+	# so the value is already there when Audio reads it.
+	Settings._load()
+	_check("and is still set after reading the file back",
+			Settings.music_muted, true)
+	Audio._apply_music_mute()
+	_check("which Audio applies as it does at launch",
+			Audio.music_muted(), true)
+
+	Settings.music_muted = was_muted
+
+
+## What `user://settings.json` currently says about the music.
+func _stored_music_muted() -> Variant:
+	if not FileAccess.file_exists(Settings.SAVE_PATH):
+		return "no settings file"
+	var file := FileAccess.open(Settings.SAVE_PATH, FileAccess.READ)
+	if file == null:
+		return "unreadable"
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not parsed is Dictionary:
+		return "not a dictionary"
+	return (parsed as Dictionary).get("music_muted", "absent")
 
 
 func _check(label: String, got: Variant, want: Variant) -> void:

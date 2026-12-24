@@ -4,7 +4,10 @@
 -- Two players to rank against each other.
 insert into auth.users (id) values
   ('11111111-1111-1111-1111-111111111111'),
-  ('22222222-2222-2222-2222-222222222222');
+  ('22222222-2222-2222-2222-222222222222'),
+  -- Used only by the floor and total/splits checks, so the runs they store
+  -- cannot change anyone else's personal best or rank.
+  ('33333333-3333-3333-3333-333333333333');
 
 create function assert_raises(p_sql text, p_label text) returns void
 language plpgsql as $$
@@ -42,7 +45,7 @@ select set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
 
 select assert_raises(
   $$select public.submit_run('Cheat', 10.0, array[30.5,33.25,33.0,20.0,15.0]::real[], public.run_collectible_total())$$,
-  'total that disagrees with splits');
+  'total below the sum of the splits');
 
 select assert_raises(
   $$select public.submit_run('Cheat', 131.75, array[30.5,33.25,33.0,20.0,15.0]::real[], 3)$$,
@@ -54,9 +57,40 @@ select assert_raises(
 -- every real run until 0003.
 select assert_eq(public.run_collectible_total(), 18, 'pickups in a complete run');
 
+-- 1.0s on level one, whose floor is 3.0 and whose physical minimum is 4.00s.
 select assert_raises(
   $$select public.submit_run('Cheat', 50.0, array[1.0,1.0,1.0,1.0,46.0]::real[], public.run_collectible_total())$$,
   'split below the plausibility floor');
+
+-- The floors derived in 0005 from the levels' own geometry. tests/time_floors.gd
+-- recomputes the bounds and fails if any of these creeps too close to one.
+select assert_eq(public.level_time_floors(),
+  array[3.0, 2.5, 4.0, 1.5, 5.0]::real[], 'derived per-level floors');
+
+-- The floors and the one-sided total check are exercised on their own player,
+-- so storing these runs cannot disturb the ranking narrative below.
+select set_config('test.uid', '33333333-3333-3333-3333-333333333333', false);
+
+-- The run that was actually rejected in production: level three in 6.101s
+-- against the old floor of 8. It has to pass now, and the total is well above
+-- the splits because the clock counts the deaths.
+select assert_eq(
+  public.submit_run('Real', 40.0, array[5.0,4.0,6.101,3.0,6.0]::real[],
+                    public.run_collectible_total()) > 0,
+  true, 'the real 6.101s level three is accepted');
+
+select assert_eq(
+  (select total_time from public.runs
+   where user_id = '33333333-3333-3333-3333-333333333333'),
+  40.0::real, 'and the whole-run total is what got stored, not the split sum');
+
+delete from public.runs where user_id = '33333333-3333-3333-3333-333333333333';
+select assert_eq((select count(*)::int from public.runs
+  where user_id = '33333333-3333-3333-3333-333333333333'), 0,
+  'the floor-check run is cleared so it cannot shift anyone else''s rank');
+
+-- Back to player 2 for the ranking checks.
+select set_config('test.uid', '22222222-2222-2222-2222-222222222222', false);
 
 select assert_raises(
   $$select public.submit_run('Cheat', 60.0, array[30.0,30.0]::real[], public.run_collectible_total())$$,
@@ -126,7 +160,7 @@ select assert_raises(
 reset role;
 
 -- The trigger should have created a row for each user made earlier.
-select assert_eq((select count(*)::int from public.profiles), 2,
+select assert_eq((select count(*)::int from public.profiles), 3,
   'every account got a profile row');
 
 select assert_eq(

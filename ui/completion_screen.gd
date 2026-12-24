@@ -50,11 +50,24 @@ func _ready() -> void:
 		name_edit.grab_focus()
 
 
+## The per-level splits, and what the deaths cost.
+##
+## The splits are the attempts that worked, so on any run with a death they add
+## up to less than the total -- which looks like an arithmetic error unless the
+## difference is named. It is the more interesting number anyway: it is how much
+## of the run the spikes took.
 func _format_splits() -> String:
 	var parts: PackedStringArray = []
 	for index in RunState.level_times.size():
 		parts.append("L%d %s" % [
 				index + 1, RunState.format_time(RunState.level_times[index])])
+
+	var lost: float = RunState.total_time() - RunState.splits_total()
+	# A hair of slack: the total is accumulated per frame and the splits from
+	# the millisecond clock, so they never agree to the last decimal.
+	if lost > 0.05:
+		parts.append("+%s dying" % RunState.format_time(lost))
+
 	return "  ".join(parts)
 
 

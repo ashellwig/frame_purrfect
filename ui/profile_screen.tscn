@@ -68,6 +68,12 @@ layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
+[node name="MusicButton" type="CheckButton" parent="CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Music"
+
 [node name="AccountBox" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -156,6 +162,7 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Back"
 
+[connection signal="toggled" from="CenterContainer/VBoxContainer/MusicButton" to="." method="_on_music_button_toggled"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/CoatRow/TabbyButton" to="." method="_on_tabby_button_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/CoatRow/TortieButton" to="." method="_on_tortie_button_pressed"]
 [connection signal="pressed" from="CenterContainer/VBoxContainer/AccountBox/EmailRow/ChangeEmailButton" to="." method="_on_change_email_button_pressed"]

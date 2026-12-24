@@ -19,7 +19,12 @@ each is to bite:
 1. **Migrations** — `supabase migration list --remote` must show every file in
    `supabase/migrations/` on both sides. After any new migration:
    `supabase db push --remote`, or paste the file into the dashboard's SQL
-   editor. **`0004_delete_account.sql` is required before submitting any build
+   editor. **`0005_time_floors.sql` is required for any build from v1.1.1 on** —
+   it lowers the per-level floors, which were guesses tight enough to reject a
+   real run (level three in 6.101 s against a floor of 8), and makes the
+   total-versus-splits check one-sided now that the run clock counts deaths.
+   Without it, a finished run is refused.
+   **`0004_delete_account.sql` is required before submitting any build
    with the Delete Account button**, or the button calls a function that is not
    there. **`0003_collectible_total.sql` was required for v1.1.0** — without it
    the server still expects 11 pickups, rejects every finished run with *"a

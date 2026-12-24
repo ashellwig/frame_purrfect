@@ -74,20 +74,21 @@ func _ready() -> void:
 
 ## Keep the clock honest.
 ##
-## `level_time` is this level's own split, which is what gets recorded. The HUD
-## shows the whole run instead: the splits already banked plus however far into
-## this level you are. A per-level clock reset to zero on every level boundary,
-## so on level five it read as though the run had just begun -- and the run's
-## real total only appeared on the completion screen, which is far too late to
-## be racing against.
+## `level_time` is this level's own split, which is what `finish_level()`
+## records. `RunState.run_seconds` is the run's real length and is what the HUD
+## shows: it is advanced here and cleared only by Start Game, so it keeps
+## climbing through a death, through a Retry, and through a checkpoint bounce
+## back to level three. Two earlier versions were wrong in different ways --
+## first a per-level clock that reset at every level boundary, then the sum of
+## the banked splits, which fell *backwards* when a bounce discarded three of
+## them.
 ##
 ## `_process` stops while the tree is paused -- the countdown, the pause menu,
-## the level-complete screen -- so none of those time against you, and a level
-## banked by `finish_level()` cannot be counted twice.
-func _process(_delta: float) -> void:
+## the level-complete screen -- so none of those time against you.
+func _process(delta: float) -> void:
+	RunState.run_seconds += delta
 	level_time = Time.get_ticks_msec() - start_level_msec
-	run_time_label.text = RunState.format_time(
-			RunState.total_time() + level_time / 1000.0)
+	run_time_label.text = RunState.format_time(RunState.run_seconds)
 
 
 ## How many pickups in this level have been collected.

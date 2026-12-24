@@ -47,6 +47,9 @@ func _ready() -> void:
 		add_child(voice)
 		_voices.append(voice)
 
+	Settings.music_muted_changed.connect(_on_music_muted_changed)
+	_apply_music_mute()
+
 	Events.player_died.connect(_on_player_died)
 	Events.level_completed.connect(_on_level_completed)
 	# Every button in the game clicks, including ones in scenes not written yet,
@@ -74,6 +77,31 @@ func play_music(stream: AudioStream) -> void:
 
 func current_music() -> AudioStream:
 	return _music.stream if _music.playing else null
+
+
+## Silence or restore the Music bus to match `Settings.music_muted`.
+##
+## The bus rather than the player: the track keeps playing and keeps its
+## position, so unmuting drops back into it instead of restarting it. It also
+## leaves `play_music()`'s "already playing, do not restart" check working while
+## muted, and leaves the SFX bus alone -- a meow still tells you that you died.
+func _apply_music_mute() -> void:
+	var bus: int = AudioServer.get_bus_index(MUSIC_BUS)
+	if bus < 0:
+		push_warning("Audio: no %s bus to mute" % MUSIC_BUS)
+		return
+	AudioServer.set_bus_mute(bus, Settings.music_muted)
+
+
+## Whether the music is silenced right now, read from the bus itself so a test
+## checks what is true rather than what was asked for.
+func music_muted() -> bool:
+	var bus: int = AudioServer.get_bus_index(MUSIC_BUS)
+	return bus >= 0 and AudioServer.is_bus_mute(bus)
+
+
+func _on_music_muted_changed(_muted: bool) -> void:
+	_apply_music_mute()
 
 
 ## Fire-and-forget. `pitch_jitter` varies the pitch a little per play, so a
