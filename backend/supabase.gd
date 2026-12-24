@@ -283,6 +283,26 @@ func change_email(new_email: String) -> String:
 	return "" if result["ok"] else str(result["error"])
 
 
+## Delete this account for good. Returns "" on success, else a message.
+##
+## The session is dropped locally whatever the server said. On success the token
+## belongs to a user that no longer exists, so holding it would leave the game
+## believing it is signed in and failing every request afterwards. On failure
+## the safer reading is still that the account may be gone -- the request could
+## have succeeded and the reply been lost -- and signing back in is a cheap way
+## to find out, while a stale token is not.
+##
+## Deliberately takes no arguments: `delete_account()` on the server deletes
+## `auth.uid()` and nothing else, so there is no account id to get wrong. See
+## supabase/migrations/0004_delete_account.sql.
+func delete_account() -> String:
+	if not is_signed_in():
+		return "not signed in"
+	var result: Dictionary = await call_function("delete_account", {})
+	_clear_session()
+	return "" if result["ok"] else str(result["error"])
+
+
 ## Providers linked to this account, e.g. ["email", "google"].
 func identities() -> Array[String]:
 	var out: Array[String] = []

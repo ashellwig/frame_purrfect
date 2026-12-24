@@ -25,10 +25,15 @@ const ERROR_COLOUR := Color(0.95, 0.55, 0.55)
 @onready var linked_label: Label = %LinkedLabel
 @onready var link_google_button: Button = %LinkGoogleButton
 @onready var save_button: Button = %SaveButton
+@onready var delete_account_button: Button = %DeleteAccountButton
+@onready var cancel_delete_button: Button = %CancelDeleteButton
 @onready var message_label: Label = %MessageLabel
 @onready var back_button: Button = %BackButton
 
 var _keyboard: KeyboardDismiss
+
+## True once Delete Account has been pressed and is waiting to be pressed again.
+var _delete_armed: bool = false
 
 
 func _ready() -> void:
@@ -112,7 +117,7 @@ func _say(text: String, is_error: bool) -> void:
 
 func _set_busy(busy: bool) -> void:
 	for button: Button in [save_button, change_email_button, link_google_button,
-			back_button]:
+			delete_account_button, cancel_delete_button, back_button]:
 		button.disabled = busy
 	if not busy:
 		link_google_button.disabled = link_google_button.text.begins_with("Google already")
@@ -202,6 +207,70 @@ func _on_link_google_button_pressed() -> void:
 	# The button's own label is what `_set_busy` reads to decide whether to keep
 	# it disabled, so refresh from the server rather than guessing.
 	_show_providers(await Supabase.identities())
+
+
+## Delete the account, after asking twice.
+##
+## Required by App Store Review guideline 5.1.1(v): an app that lets you create
+## an account has to let you start deleting it from inside the app. It is also
+## what makes PRIVACY.md honest -- the policy says the account is kept until you
+## ask for it to go.
+##
+## Two presses rather than a modal. The button is the only destructive control
+## in the game, the touch buttons put a fingertip near this area, and there is
+## no undo: the server deletes the auth row and the leaderboard entry and
+## profile cascade away with it. The first press arms it and says exactly what
+## will be lost; the second does it. "Keep It" appears alongside so the way out
+## is as obvious as the way on, and it is the button that takes focus, so
+## holding Enter cannot carry a player through both steps.
+func _on_delete_account_button_pressed() -> void:
+	if not _delete_armed:
+		_arm_delete()
+		return
+
+	_keyboard.close()
+	_set_busy(true)
+	_say("Deleting...", false)
+
+	var error: String = await Supabase.delete_account()
+	if not is_inside_tree():
+		return
+	_set_busy(false)
+
+	if not error.is_empty():
+		_disarm_delete()
+		_say("Could not delete the account: %s" % error, true)
+		return
+
+	# Signed out now, so everything that needs an account has to go with it.
+	account_box.visible = false
+	subtitle.text = "Account deleted.\nYour cat is still saved on this machine."
+	_say("Account deleted. Your runs on this machine are still here.", false)
+	tabby_button.grab_focus()
+
+
+func _on_cancel_delete_button_pressed() -> void:
+	_disarm_delete()
+	message_label.hide()
+
+
+func _arm_delete() -> void:
+	_delete_armed = true
+	delete_account_button.text = "Really Delete"
+	cancel_delete_button.visible = true
+	# Focus the way out, not the way on: pressing Enter again must not finish
+	# what pressing Enter started.
+	cancel_delete_button.grab_focus()
+	_say("This erases your account, your leaderboard entry and your profile,"
+			+ " and cannot be undone. Press Really Delete to confirm.", true)
+
+
+func _disarm_delete() -> void:
+	_delete_armed = false
+	delete_account_button.text = "Delete Account"
+	delete_account_button.disabled = false
+	cancel_delete_button.visible = false
+	cancel_delete_button.disabled = false
 
 
 func _on_back_button_pressed() -> void:

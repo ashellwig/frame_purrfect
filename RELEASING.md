@@ -19,7 +19,9 @@ each is to bite:
 1. **Migrations** — `supabase migration list --remote` must show every file in
    `supabase/migrations/` on both sides. After any new migration:
    `supabase db push --remote`, or paste the file into the dashboard's SQL
-   editor. **`0003_collectible_total.sql` is required for v1.1.0** — without it
+   editor. **`0004_delete_account.sql` is required before submitting any build
+   with the Delete Account button**, or the button calls a function that is not
+   there. **`0003_collectible_total.sql` was required for v1.1.0** — without it
    the server still expects 11 pickups, rejects every finished run with *"a
    complete run collects 11 fish, got 18"*, and the global board silently
    receives nothing. Nothing in CI can catch this: the game and the database are
@@ -149,6 +151,59 @@ tag, in this order:
    build appears under TestFlight and asks the export-compliance question. The
    game talks to Supabase over HTTPS and nothing else, so the standard "uses
    only exempt encryption" answer applies.
+
+## 5. App Store Connect: privacy
+
+Two separate things, and they have to agree with each other and with
+[`PRIVACY.md`](PRIVACY.md).
+
+**The privacy manifest** ships inside the build and is set in the iOS export
+preset. It is already correct: four data types, each `Linked` to the user, each
+`App Functionality` only, tracking off. `collection_purposes` is a bitmask and
+`App Functionality` is **2** — established by exporting once with every bit set
+and reading the order back out of `build/ios/PrivacyInfo.xcprivacy`, not by
+guessing. If a data type is ever added, verify the same way.
+
+**The App Privacy questionnaire** lives in App Store Connect under your app →
+*App Privacy* and is what shows on the product page. It is not generated from
+the manifest; you answer it by hand. The answers that match what the game
+actually does:
+
+| Apple's data type | Collected | Linked to identity | Used for tracking | Purpose |
+| --- | --- | --- | --- | --- |
+| Contact Info → **Email Address** | Yes | Yes | No | App Functionality |
+| Identifiers → **User ID** | Yes | Yes | No | App Functionality |
+| User Content → **Gameplay Content** | Yes | Yes | No | App Functionality |
+| User Content → **Other User Content** | Yes | Yes | No | App Functionality |
+
+Everything else is **not collected**: no name, phone number, address, payment or
+financial info, location, contacts, search or browsing history, usage data,
+diagnostics, crash data, performance data, sensitive info, health or fitness.
+The game has no analytics, no advertising and no third-party SDK beyond the
+engine itself; the only host it ever talks to is the Supabase project.
+
+Two notes on the answers above:
+
+- **Display name is declared under User ID, not Name.** Apple's *Name* means a
+  real first or last name. The leaderboard name is a 12-character handle the
+  player invents, which is an account identifier. Declaring *Name* as well would
+  be over-declaring, which misleads in the other direction.
+- **Password is not a data type.** Apple's questionnaire has no entry for it;
+  authentication credentials are covered by the account itself.
+
+### In-app account deletion
+
+App Review guideline 5.1.1(v) requires that an app which lets you create an
+account also lets you start deleting it from inside the app; an email address in
+the policy is not sufficient on its own. Profile → **Delete Account** does it,
+confirming once before it acts, and
+[`0004_delete_account.sql`](supabase/migrations/0004_delete_account.sql) is the
+server side.
+
+**That migration has to be on production before a build carrying the button is
+submitted.** Without it the button calls a function that does not exist and
+fails, which is worse at review than not having the button — the reviewer will
+try it.
 
 ## Known rough edges
 

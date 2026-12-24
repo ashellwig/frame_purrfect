@@ -4,6 +4,8 @@ This is a fodian-style game designed to be frustrating after the first two
 levels, where the player will need to try over and over again to know which
 part of each platform is actually safe.
 
+[Privacy policy](PRIVACY.md) · [Licence](LICENSE) · [Releasing](RELEASING.md)
+
 ## Project Layout
 
 Organised by feature, following Godot's
@@ -92,6 +94,7 @@ godot --headless res://tests/audio_check.tscn   # buses, loops, what plays when
 godot --headless res://tests/touch_controls_check.tscn  # on-screen button wiring
 godot --headless res://tests/keyboard_dismiss_check.tscn # text fields let go of focus
 godot --headless res://tests/run_state_check.tscn # the run clock and the attempt counter
+godot --headless res://tests/delete_account_check.tscn # the Delete Account control arms safely
 godot --headless res://tests/e2e_oauth.tscn     # loopback listener and PKCE
 godot --headless res://tests/e2e_supabase.tscn  # auth, RLS, run submission
 godot --headless res://tests/e2e_flow.tscn      # menus and the board

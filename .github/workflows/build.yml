@@ -95,6 +95,8 @@ jobs:
           grep -q "RESULT PASS" keyboard.log
           ~/godot/godot --headless res://tests/run_state_check.tscn 2>&1 | tee runstate.log
           grep -q "RESULT PASS" runstate.log
+          ~/godot/godot --headless res://tests/delete_account_check.tscn 2>&1 | tee delete.log
+          grep -q "RESULT PASS" delete.log
 
   export:
     name: Export ${{ matrix.preset }}

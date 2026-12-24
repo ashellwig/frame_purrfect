@@ -103,6 +103,30 @@ func _ready() -> void:
 			str(forged["error"]).contains("below the floor"), true)
 	print("        reason: %s" % forged["error"])
 
+	# -------------------------------------------------- deleting an account
+	# The whole path, client to server: the second account is throwaway, so it
+	# can be spent proving that Delete Account actually deletes. Nothing offline
+	# can check this -- tests/delete_account_check.tscn only covers the button's
+	# two-press arming, and the SQL suite covers the function without a client.
+	var doomed_id: String = api.user_id()
+	_check("the account to delete is signed in", doomed_id.is_empty(), false)
+
+	var deleted: String = await api.delete_account()
+	_check("delete_account succeeds", deleted, "")
+	_check("and the session is dropped with it", api.is_signed_in(), false)
+
+	# Signing back in must fail: the account is gone, not merely signed out.
+	var revived: String = await api.sign_in(
+			"runner+%s-b@example.test" % stamp, test_password)
+	_check("the deleted account cannot sign in again", revived.is_empty(), false)
+	print("        refusal: %s" % revived)
+
+	# Back to the first account for the rest of the suite.
+	var back: String = await api.sign_in(test_email, test_password)
+	_check("the surviving account still signs in", back, "")
+	_check("and its run is still on the board",
+			(await api.select_rows("runs?select=display_name"))["ok"], true)
+
 	# -------------------------------------------------- session survives a reload
 	var saved_id: String = api.user_id()
 	api._access_token = ""

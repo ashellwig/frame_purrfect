@@ -165,3 +165,41 @@ select assert_eq(
   (select count(*)::int from public.profiles
    where user_id = '11111111-1111-1111-1111-111111111111'),
   1, 'profile could not be moved to another account');
+
+-- ============================================================ account deletion
+reset role;
+
+-- Nobody signed in has nothing to delete, and must be told rather than ignored.
+select set_config('test.uid', '', false);
+select assert_raises($$select public.delete_account()$$,
+  'delete_account with no session');
+
+-- Player 1 goes. Player 2, and player 2's run, must survive it: the function
+-- takes no arguments precisely so one player cannot reach another's account.
+select set_config('test.uid', '11111111-1111-1111-1111-111111111111', false);
+select public.delete_account();
+
+select assert_eq((select count(*)::int from auth.users
+  where id = '11111111-1111-1111-1111-111111111111'), 0, 'the account is gone');
+select assert_eq((select count(*)::int from public.profiles
+  where user_id = '11111111-1111-1111-1111-111111111111'), 0,
+  'the profile cascaded away');
+select assert_eq((select count(*)::int from public.runs
+  where user_id = '11111111-1111-1111-1111-111111111111'), 0,
+  'the leaderboard entry cascaded away');
+
+select assert_eq((select count(*)::int from auth.users
+  where id = '22222222-2222-2222-2222-222222222222'), 1,
+  'the other player is untouched');
+select assert_eq((select count(*)::int from public.runs
+  where user_id = '22222222-2222-2222-2222-222222222222'), 1,
+  'and still holds their run');
+
+-- Deleting again is harmless. DELETE of nothing is not an error, and the client
+-- has a real case for calling twice: if the reply to the first call is lost, it
+-- cannot tell a success from a failure, and a retry must not fail loudly over
+-- an account that is already gone.
+select public.delete_account();
+select assert_eq((select count(*)::int from auth.users
+  where id = '11111111-1111-1111-1111-111111111111'), 0,
+  'deleting an account that is already gone is a no-op');
