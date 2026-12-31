@@ -89,6 +89,7 @@ even parse there.
 ```bash
 godot --headless res://tests/compile_all.tscn   # every script and scene loads
 godot --headless res://tests/level_framing.tscn # every room covers the screen
+godot --headless res://tests/biomes.tscn       # biome textures, collisions and ice traction
 godot --headless res://tests/collectible_count.tscn # pickups match what the server expects
 godot --headless res://tests/audio_check.tscn   # buses, loops, what plays when
 godot --headless res://tests/touch_controls_check.tscn  # on-screen button wiring
@@ -141,6 +142,12 @@ touching any existing tile. Keep terrain on the inherited `LevelTileMap` node:
 `levels/world.gd` reads that one by name, and terrain on any other layer leaves the
 camera with no limits.
 
+Levels 1–3 use the grassy forest biome, level 4 uses downtown, and level 5 uses
+ice. `levels/world.gd` applies each biome's background and atlas textures when
+the level loads. The atlases share the same tile coordinates and collision
+shapes. Level 5 reduces ground traction for braking and reversals. Regenerate
+the backdrops and atlases with `python3 -I tools/draw_biomes.py`.
+
 The script's `MOVEMENT NOTES` docstring records the player's jump envelope as
 measured in-engine (how wide a pit is clearable, how far a two-tile climb can
 reach), and every map is flood-filled against it before being written. A map
@@ -171,19 +178,16 @@ To edit one in [Pixelorama](https://orama-interactive.itch.io/pixelorama):
    **10 horizontal frames, 1 vertical**. Opening the PNG directly works too,
    but gives you one flat 480x40 image instead of ten frames.
 2. Draw. Keep the paws on the bottom row: `actors/cat/cat.tscn` places the sprite above
-   the body origin and assumes the feet sit at the frame's bottom edge. Colours
-   come from `tools/coats.py`, where each coat maps roles (base, shadow,
-   marking) to colours.
+   the body origin and assumes planted feet sit at the frame's bottom edge.
+   The generator reads each coat's base palette from `tools/coats.py`.
 3. **File → Export**, as a horizontal spritesheet, over the same file. Godot
    reimports on focus; the frame regions in `actors/cat/cat.tscn` are fixed, so nothing
    else needs updating as long as the frame count and order hold.
 
 Individual frames and previews are in `art/cat_frames/`.
 
-**Do not run `tools/draw_cat.py` without checking it first.** It still draws
-24x20 frames, from before the 2× art pass, so running it would overwrite the
-two 480x40 sheets with half-size art. The torso is hand-placed ASCII and the
-legs come from a walk-cycle phase, which is how the original sheets were made.
+Run `python3 -I tools/draw_cat.py` to regenerate both 480x40 sheets, individual
+frames, and previews from the poses and coat details in the generator.
 
 The fish collectible works the same way: `collectibles/fish.png` is now 32x32, and
 `tools/draw_fish.py` is the generator, with a preview at `art/fish_preview.png`

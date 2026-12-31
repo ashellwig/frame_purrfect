@@ -1,6 +1,33 @@
 extends Node2D
 
 
+enum Biome { FOREST, DOWNTOWN, ICE }
+
+const BACKDROPS := [
+	preload("res://art/biomes/forest/background.png"),
+	preload("res://art/biomes/downtown/background.png"),
+	preload("res://art/biomes/ice/background.png"),
+]
+const ICE_TRACTION := 0.35
+const TERRAIN_TEXTURES := [
+	[
+		preload("res://art/biomes/forest/tileset.png"),
+		preload("res://art/biomes/forest/slopes.png"),
+		preload("res://art/biomes/forest/slopes_flipped.png"),
+	],
+	[
+		preload("res://art/biomes/downtown/tileset.png"),
+		preload("res://art/biomes/downtown/slopes.png"),
+		preload("res://art/biomes/downtown/slopes_flipped.png"),
+	],
+	[
+		preload("res://art/biomes/ice/tileset.png"),
+		preload("res://art/biomes/ice/slopes.png"),
+		preload("res://art/biomes/ice/slopes_flipped.png"),
+	],
+]
+
+
 @export var next_level: PackedScene
 
 ## 1-based position in the run. Each level trims RunState back to
@@ -36,6 +63,7 @@ var _collectibles: Array[Collectible] = []
 
 
 func _ready() -> void:
+	_apply_biome()
 	RunState.rewind_to(level_number - 1)
 	Audio.play_music(Audio.LEVEL_MUSIC)
 	_frame_camera()
@@ -70,6 +98,27 @@ func _ready() -> void:
 	start_in.visible = false
 
 	start_level_msec = Time.get_ticks_msec()
+
+
+func _apply_biome() -> void:
+	var biome := Biome.FOREST
+	match level_number:
+		4: biome = Biome.DOWNTOWN
+		5: biome = Biome.ICE
+	$Backdrop/Sky.texture = BACKDROPS[biome]
+
+	# Copy the authored atlas sources before swapping their textures. Source IDs,
+	# tile coordinates, and collision polygons stay shared across biome designs.
+	var tiles := level_tile_map.tile_set.duplicate() as TileSet
+	for source_id in TERRAIN_TEXTURES[biome].size():
+		var source := tiles.get_source(source_id).duplicate() as TileSetAtlasSource
+		source.texture = TERRAIN_TEXTURES[biome][source_id]
+		tiles.remove_source(source_id)
+		tiles.add_source(source, source_id)
+	level_tile_map.tile_set = tiles
+
+	if biome == Biome.ICE:
+		$Cat.ground_traction = ICE_TRACTION
 
 
 ## Keep the clock honest.

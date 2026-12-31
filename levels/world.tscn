@@ -133,6 +133,20 @@ horizontal_alignment = 2
 process_mode = 3
 libraries/ = SubResource("AnimationLibrary_dwbse")
 
+[node name="Backdrop" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Sky" type="TextureRect" parent="Backdrop"]
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
 [connection signal="next_level" from="CanvasLayer/LevelCompleted" to="." method="_on_level_completed_next_level"]
 [connection signal="retry" from="CanvasLayer/LevelCompleted" to="." method="_on_level_completed_retry"]
 [connection signal="exit_to_menu" from="CanvasLayer/PauseScreen" to="." method="_on_pause_screen_exit_to_menu"]

@@ -3,6 +3,8 @@ extends CharacterBody2D
 
 @export var movement_data: PlayerMovementData
 
+var ground_traction: float = 1.0
+
 
 @onready var animated_sprite_2d: AnimatedSprite2D = $AnimatedSprite2D
 
@@ -88,7 +90,7 @@ func _handle_jump() -> void:
 ## Applies friction on the player's movement.
 func _apply_friction(input_axis: float, delta: float) -> void:
 	if input_axis == 0 and is_on_floor():
-		velocity.x = move_toward(velocity.x, 0, movement_data.friction * delta)
+		velocity.x = move_toward(velocity.x, 0, movement_data.friction * ground_traction * delta)
 
 
 ## Adds air resistance to the player.
@@ -102,10 +104,13 @@ func _apply_air_resistance(input_axis: float, delta: float) -> void:
 ## Gets the input direction and handle the movement/deceleration.
 func _handle_acceleration(input_axis: float, delta: float) -> void:
 	if input_axis != 0:
+		var acceleration := movement_data.acceleration
+		if is_on_floor() and velocity.x * input_axis < 0:
+			acceleration *= ground_traction
 		velocity.x = move_toward(
 				velocity.x,
 				movement_data.speed * input_axis,
-				movement_data.acceleration * delta)
+				acceleration * delta)
 
 
 ## Animate the player based on input.

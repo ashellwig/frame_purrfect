@@ -1,437 +1,187 @@
 #!/usr/bin/env python3
-"""Draw the cat sprite sheets at the game's native resolution.
+"""Build the two playable 48×40 cat sprites and their editor previews.
 
-Run from the project root:
-
-    python3 -I tools/draw_cat.py
-
-Writes one sheet per coat:
-
-  * `actors/cat/cat_sprite_orange_tabby.png`
-  * `actors/cat/cat_sprite_tortoiseshell.png`
-  * `art/cat_frames/<coat>/<name>.png`  -- one file per frame, for Pixelorama
-  * `art/cat_frames/<coat>/preview_*`   -- blown-up previews for eyeballing
-
-Frames are 24x20 with the paws on the bottom row, so `actors/cat/cat.tscn` shows them at
-scale 1.0 with the sprite offset 10 px above the body origin.
-
-Characters in the grids name a *role*, not a colour -- see `tools/coats.py`.
-Both coats share one silhouette, so an anatomy fix lands on both; what differs
-is the palette and the marking map, because a tortoiseshell is not a recoloured
-tabby. Tabbies get stripes that follow the body; torties get irregular patches
-that ignore it.
-
-The torso is hand-placed because a 20 px animal lives or dies by its
-silhouette. At this size what makes it read as a cat rather than a dog is the
-tail: upright with a forward hook at the tip, instead of curled over the back.
-The ears are tall triangles and the face is flat -- no protruding muzzle, which
-is the other thing that would push it towards a dog.
-
-The legs are generated per frame from a walk-cycle phase, which is what makes
-the run read as motion rather than as four static posts.
+Ichigo informs the tabby's warm cream muzzle, tufted tail and red bandana.
+Ringduva informs the tortie's rounded cheeks, long tail and teal scarf.
+Run with python3 -I tools/draw_cat.py from the project root.
 """
 
-from __future__ import annotations
-
-import math
-import sys
 from pathlib import Path
+import sys
 
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from coats import COATS  # noqa: E402
+from coats import COATS, DEFAULT_COAT  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-
-# The shape grids below are authored at the original 24x20 and doubled, then
-# detail is added on top at the full size. Re-authoring 40 rows by hand would
-# have thrown away a silhouette that already reads as a cat; this keeps it and
-# spends the new pixels on the things that were impossible before -- an eye with
-# a highlight, separated toes, ear tufts and finer stripes.
-SHAPE_W = 24
-SHAPE_H = 15
 FRAME_W = 48
 FRAME_H = 40
-LEG_TOP = 30  # first row the legs occupy, at full size
+SHEET_ORDER = {"idle": 2, "run": 6, "jump": 2}
 
-# Rows 0-14: ears, head, upright hooked tail and torso, facing right.
-#
-# Over the flat white original this adds a chest and muzzle in the light tone
-# (`L`), a shadow along the underside (`D`), and an actual eye -- iris plus
-# pupil rather than a single black dot. The jaw and nose carry an outline pixel
-# so the face still reads once the terrain behind it has texture.
-TORSO = """\
-...BBB..........B...B...
-..BBB..........BBB.BBB..
-..BB...........BBBBBBBB.
-..BB...........BBBBBBBB.
-..BB...........BBBEoBBB.
-..BBB.........BBBBBBBpo.
-..BBB.........LBBBBBBo..
-...BBB........LLBBBBB...
-..BBBBBBBBBBBBLLBBBB....
-...BBBBBBBBBBBBLLBBB....
-...BBBBBBBBBBBBBLBBB....
-....BBBBBBBBBBBBBBB.....
-....DBBBBBBBBBBBBB......
-....DDBBBBBBBBBBB.......
-.....DDDDDDDDDDDD.......\
-"""
-
-# Tabby: a forehead mark, ringed tail, and vertical body stripes. Stripes run
-# across the spine, so they sit on rows 8-11 and stop short of the belly.
-MARKINGS = {
-    "orange_tabby": """\
-........................
-........................
-..M............MM.MM....
-...............M.M.M....
-..M.....................
-..M.....................
-........................
-........................
-.......M..M..M..........
-.......M..M..M..........
-.......M..M..M..........
-.......M..M..M..........
-........................
-........................
-........................\
-""",
-    # Tortie: asymmetric blotches that deliberately cut across the anatomy --
-    # a brow patch kept clear of the eye, one over the ribs, one on the rump.
-    # Keeping it off the eye matters: a patch there reads as a mask, and a
-    # patch spanning the whole forehead reads as a hat.
-    "tortoiseshell": """\
-........................
-........................
-..M............MMM......
-..M............MM.......
-........................
-........................
-........................
-........................
-......MMMM..............
-.....MMMMMM.............
-.....MMMMM..............
-......MMM...............
-..........MMMM..........
-..........MMMMM.........
-...........MMMM.........\
-""",
-}
-
-# The airborne poses are whole hand-drawn frames rather than the standing torso
-# with shorter legs. Reusing the torso is what made the cat look like it was
-# levitating: the silhouette never changed, so only the legs moved.
-#
-# What sells a leap is the body axis tilting off horizontal. Stretching it and
-# splaying the limbs was not enough on its own -- the pose still read as a
-# static jump. Here the spine climbs from the rump at the lower left to the
-# chest at the upper right, the limbs are thrown fore and aft along that axis,
-# and the tail whips out behind.
-RISE = """\
-........................
-..................B..B..
-.................BB.BB..
-.................BBBBB..
-...BB...........BBBBBBB.
-.BBB............BBBBEoBB
-.BB.............BBBBBBpo
-..BB...........LLBBBBBB.
-...BB.......BBBLLBB.....
-....BB...BBBBBBBBBB.....
-......BBBBBBBBBBBBB.....
-....BBBBBBBBBBBBBDD.....
-....BBBBBBBBBBB...DBB...
-....DBBBBBBB.......DBB..
-....DDDBB............BB.
-...DDB..................
-..BBD...................
-.BB.....................
-........................
-........................\
-"""
-
-# Braced to land: body level, all four legs reaching down, tail up.
-FALL = """\
-........................
-........................
-...BB...................
-..BBB.............B..B..
-..BB.............BB.BB..
-..BB.............BBBBB..
-...BB...........BBBBEoBB
-....BBB.........BBBBBBpo
-....BBBBBBB.....LLBBBBB.
-....BBBBBBBBBBB..LBBBB..
-....BBBBBBBBBBBBBBBBB...
-....DBBBBBBBBBBBBB......
-......DDBBBBBBBBBB......
-....DDD....BBBBBDD......
-...DDB.........BBDBB....
-..................DBB...
-...................BB...
-........................
-........................
-........................\
-"""
-
-# Each leg is (hip_x, phase_offset). Hind pair on the left, front pair on the
-# right; a trot moves the near front leg with the far hind leg, so those share
-# a phase.
-LEGS = [
-    {"hip": 18, "far": True, "phase": 0.0},  # hind, far side
-    {"hip": 10, "far": False, "phase": math.pi},  # hind, near side
-    {"hip": 28, "far": True, "phase": math.pi},  # front, far side
-    {"hip": 34, "far": False, "phase": 0.0},  # front, near side
-]
-
-# Markings go on the coat, not on the face or the chest fur, so they only
-# replace these.
-MARKABLE = {"B", "D"}
+# Near hind, near front, far hind, far front paw positions for each frame.
+RUN_PAWS = (
+    ((8, 38), (37, 38), (20, 36), (27, 35)),
+    ((13, 39), (33, 39), (17, 34), (31, 34)),
+    ((18, 38), (28, 37), (12, 37), (36, 37)),
+    ((21, 35), (27, 34), (8, 38), (38, 39)),
+    ((16, 34), (32, 34), (12, 39), (34, 39)),
+    ((11, 36), (37, 36), (17, 38), (29, 38)),
+)
+IDLE_PAWS = ((14, 39), (34, 39), (18, 38), (29, 38))
+JUMP_PAWS = (
+    ((8, 36), (43, 27), (16, 35), (39, 30)),
+    ((13, 37), (36, 39), (21, 34), (31, 37)),
+)
 
 
-def parse(grid: str, width: int = SHAPE_W) -> list[list[str]]:
-    rows = grid.split("\n")
-    for y, row in enumerate(rows):
-        if len(row) != width:
-            raise ValueError(f"row {y} is {len(row)} wide, expected {width}: {row!r}")
-    return [list(row) for row in rows]
+def cat_frame(coat: str, animation: str, index: int) -> Image.Image:
+    img = Image.new("RGBA", (FRAME_W, FRAME_H))
+    draw = ImageDraw.Draw(img)
+    colors = COATS[coat]
+    tabby = coat == DEFAULT_COAT
+    ink, fur, shade, cream, mark = (colors[key] for key in ("o", "B", "D", "L", "M"))
+    highlight = "#ffae5b" if tabby else "#9a766c"
+    scarf = "#db423f" if tabby else "#309f99"
+    scarf_light = "#ff7761" if tabby else "#6ad2bc"
+    scarf_shade = "#963039" if tabby else "#256064"
 
+    lift = {
+        "idle": (0, -1),
+        "run": (1, 0, 1, 3, 2, 1),
+        "jump": (5, 1),
+    }[animation][index]
+    paws = {"idle": (IDLE_PAWS,) * 2, "run": RUN_PAWS, "jump": JUMP_PAWS}[animation][index]
+    rump = 25 - lift // 2
+    shoulder = 24 - lift
+    head = 13 - lift
 
-def upscale2x(cells: list[list[str]]) -> list[list[str]]:
-    """Double a shape grid into the full frame, anchored at the top left."""
-    out = blank()
-    for y, row in enumerate(cells):
-        for x, char in enumerate(row):
-            if char == ".":
-                continue
-            for dy in range(2):
-                for dx in range(2):
-                    put(out, x * 2 + dx, y * 2 + dy, char)
-    return out
+    # Tail and far-side legs sit behind the torso.
+    tail_tip = 12 + (index % 3) if tabby else 20 + (index % 3)
+    if animation == "jump" and index == 0:
+        tail_tip = 25
+    tail = [(13, rump + 1), (8, rump), (4, tail_tip + 5), (5, tail_tip)]
+    draw.line(tail, fill=ink, width=8, joint="curve")
+    draw.ellipse((1, tail_tip - 4, 9, tail_tip + 4), fill=ink)
+    draw.line(tail, fill=shade, width=6, joint="curve")
+    draw.ellipse((2, tail_tip - 3, 8, tail_tip + 3), fill=mark if tabby else fur)
+    draw.line([(6, tail_tip + 3), (8, tail_tip + 7)], fill=highlight, width=2)
 
-
-def blank() -> list[list[str]]:
-    return [["." for _ in range(FRAME_W)] for _ in range(FRAME_H)]
-
-
-def put(cells: list[list[str]], x: int, y: int, char: str) -> None:
-    if 0 <= x < FRAME_W and 0 <= y < FRAME_H:
-        cells[y][x] = char
-
-
-def draw_leg(
-    cells: list[list[str]], hip_x: int, swing: int, lift: int, far: bool, top: int
-) -> None:
-    """Draw one 4 px limb from the hip down to a 6 px paw.
-
-    `swing` shifts the paw forward (+) or back (-); `lift` raises it off the
-    ground so a leg mid-stride does not look planted. The far pair uses the
-    shadow tone, which is what separates the two sides of the animal.
-    """
-    char = "D" if far else "B"
-    paw_y = FRAME_H - 1 - lift
-    span = paw_y - top
-    # Never let a limb slope past 1:1 -- a lifted leg has little height left to
-    # travel in, and an unclamped swing turns it into a horizontal bar.
-    swing = max(-span, min(span, swing))
-    for step in range(span + 1):
-        t = step / span if span else 0.0
-        x = hip_x + round(swing * t)
-        for dx in range(4):
-            put(cells, x + dx, top + step, char)
-    paw_x = hip_x + swing
-    # Pale toes with dark splits. Six pixels of paw is the clearest thing the
-    # extra resolution buys -- at 3 px a paw could only be a blunt stub.
-    tone = "L" if not far else "D"
-    for dx in range(6):
-        put(cells, paw_x + dx, paw_y - 1, tone)
-        put(cells, paw_x + dx, paw_y, tone)
-    if not far:
-        put(cells, paw_x + 2, paw_y, "o")
-        put(cells, paw_x + 4, paw_y, "o")
-
-
-
-
-def flat_poses() -> list[dict]:
-    return [
-        {"hip": leg["hip"], "far": leg["far"], "swing": 0, "lift": 0} for leg in LEGS
-    ]
-
-
-def cycle_poses(phase: float) -> list[dict]:
-    poses = []
-    for leg in LEGS:
-        angle = phase + leg["phase"]
-        poses.append(
-            {
-                "hip": leg["hip"],
-                "far": leg["far"],
-                "swing": round(3 * math.sin(angle)),
-                "lift": max(0, round(2 * math.cos(angle))),
-            }
+    def leg(hip: tuple[int, int], paw: tuple[int, int], near: bool) -> None:
+        x, y = paw
+        draw.line([hip, (x - 1, y - 2)], fill=ink, width=7)
+        draw.line([hip, (x - 1, y - 2)], fill=fur if near else shade, width=5)
+        draw.rounded_rectangle((x - 4, y - 5, x + 2, y), radius=2, fill=ink)
+        draw.rounded_rectangle(
+            (x - 3, y - 4, x + 1, y - 1), radius=1, fill=cream if near else highlight
         )
-    return poses
+        draw.point((x, y - 1), fill=shade)
 
+    leg((17, rump + 3), paws[2], False)
+    leg((29, shoulder + 3), paws[3], False)
+    back = [(8, rump), (11, rump - 5), (21, rump - 6), (31, shoulder - 7),
+            (37, shoulder - 3), (37, shoulder + 6), (30, shoulder + 10),
+            (17, rump + 9), (10, rump + 6)]
+    draw.polygon(back, fill=shade, outline=ink)
+    draw.polygon([(10, rump), (13, rump - 4), (21, rump - 5), (32, shoulder - 6),
+                  (35, shoulder), (30, shoulder + 5), (19, rump + 5),
+                  (12, rump + 4)], fill=fur)
+    draw.line([(13, rump - 4), (21, rump - 5), (29, shoulder - 5)], fill=highlight)
+    if tabby:
+        for x, y in ((15, rump - 4), (20, rump - 5), (25, shoulder - 4)):
+            draw.polygon([(x, y), (x + 3, y), (x + 2, y + 4), (x + 1, y + 6)], fill=mark)
+    else:
+        draw.polygon([(10, rump - 1), (14, rump - 4), (18, rump - 3), (18, rump),
+                      (15, rump + 3), (12, rump + 3)], fill=mark)
+        draw.polygon([(21, rump + 2), (24, shoulder), (28, shoulder + 1),
+                      (29, shoulder + 5), (25, shoulder + 7), (22, rump + 6)], fill=mark)
+        draw.point((20, rump), fill=highlight)
+    leg((13, rump + 4), paws[0], True)
+    leg((32, shoulder + 4), paws[1], True)
 
-def add_face_detail(cells: list[list[str]], dy: int = 0) -> None:
-    """Things the old 24x20 frame had no room for.
+    # The scarf crosses the chest and its loose corner follows the movement.
+    streamer = 3 if animation != "idle" else 0
+    draw.polygon([(27, shoulder - 4), (37, shoulder - 3), (38, shoulder + 1),
+                  (33, shoulder + 7), (28, shoulder + 4),
+                  (23 - streamer, shoulder + 4 - streamer), (27, shoulder)], fill=scarf_shade,
+                 outline=ink)
+    draw.polygon([(28, shoulder - 2), (37, shoulder - 1), (33, shoulder + 5),
+                  (30, shoulder + 3)], fill=scarf)
+    draw.line([(29, shoulder + 1), (34, shoulder + 2), (36, shoulder)], fill=scarf_light)
+    draw.point((33, shoulder + 4), fill=cream)
 
-    Coordinates are read off the upscaled grid, not guessed: the ears sit at
-    rows 2-3 (x30-35 and x38-43), the eye is iris x36-37 plus pupil x38-39 on
-    rows 8-9, and the nose is x42-45 on rows 10-11.
-    """
-    # Inner ear, inside each triangle rather than on the brow between them.
-    for x0 in (31, 40):
-        for x in (x0, x0 + 1):
-            for y in (2, 3):
-                if cells[y + dy][x] == "B":
-                    cells[y + dy][x] = "p"
-    # A 2x2 pupil with one light pixel is the difference between an eye and a
-    # dark smudge.
-    put(cells, 38, 8 + dy, "L")
-    # Brow: one darker row above the eye gives it a top edge, so the eye reads
-    # as set into the skull instead of painted on.
-    for x in range(36, 40):
-        if cells[7 + dy][x] == "B":
-            cells[7 + dy][x] = "D"
+    # Large ears, wide cheeks and a short muzzle keep the pet-inspired head feline.
+    face = [(23, head + 2), (23, head - 7), (25, head - 9),
+            (31, head - 4), (36, head - 4), (42, head - 9), (44, head - 7),
+            (43, head + 1), (46, head + 5), (46, head + 9), (42, head + 13),
+            (33, head + 14), (27, head + 11), (23, head + 7), (21, head + 6)]
+    draw.polygon(face, fill=fur, outline=ink)
+    draw.polygon([(24, head + 2), (24, head - 6), (26, head - 6),
+                  (30, head - 2), (27, head)], fill=highlight)
+    draw.polygon([(39, head - 2), (42, head - 6), (42, head - 2)], fill=colors["p"])
+    draw.polygon([(25, head - 5), (28, head - 2), (25, head)], fill=colors["p"])
+    draw.line([(31, head - 3), (36, head - 3), (39, head - 1)], fill=highlight)
+    if tabby:
+        for x in (32, 36, 40):
+            draw.line([(x, head - 2), (x - 1, head + 1)], fill=mark)
+        draw.line([(24, head + 3), (28, head + 4)], fill=mark, width=2)
+    else:
+        draw.polygon([(29, head - 3), (33, head - 3), (34, head),
+                      (31, head + 2), (28, head + 1), (26, head + 3)], fill=mark)
+        draw.line([(40, head + 4), (43, head + 5)], fill=mark, width=2)
 
-
-
-
-def apply_markings(cells: list[list[str]], grid: str, dy: int = 0) -> None:
-    """Overlay a coat's marking map, in place.
-
-    Only `B` and `D` are replaced, so a stripe never lands on an eye, a nose or
-    the pale chest -- those are anatomy, not pattern. `D` becomes `N` so a
-    marking in shadow stays in shadow.
-    """
-    for y, row in enumerate(upscale2x(parse(grid))):
-        for x, char in enumerate(row):
-            if char != "M":
-                continue
-            ty = y + dy
-            if not (0 <= ty < FRAME_H and 0 <= x < FRAME_W):
-                continue
-            if cells[ty][x] == "B":
-                cells[ty][x] = "M"
-            elif cells[ty][x] == "D":
-                cells[ty][x] = "N"
-
-
-def frame(torso: str, poses: list[dict], coat: str, torso_dy: int = 0) -> list[list[str]]:
-    """`torso_dy` sinks the body a pixel without lifting the paws, which is all
-    an idle breath needs to be."""
-    cells = blank()
-    for y, row in enumerate(upscale2x(parse(torso))):
-        for x, char in enumerate(row):
-            if char != ".":
-                put(cells, x, y + torso_dy, char)
-    # Far legs first so the near pair paints over them.
-    for pose in sorted(poses, key=lambda p: not p["far"]):
-        draw_leg(
-            cells,
-            pose["hip"],
-            pose["swing"],
-            pose["lift"],
-            pose["far"],
-            LEG_TOP + torso_dy,
-        )
-    apply_markings(cells, MARKINGS[coat], torso_dy)
-    add_face_detail(cells, torso_dy)
-    return cells
-
-
-def full_frame(grid: str, coat: str) -> list[list[str]]:
-    """Parse a whole hand-drawn 24x20 pose, legs included."""
-    cells = upscale2x(parse(grid))
-    # The airborne poses have their own geometry, so the standing marking map
-    # would land in the wrong places. A single flank patch keeps the coat
-    # recognisable without pretending to track the pose.
-    for y in range(18, 24):
-        for x in range(12, 24):
-            if cells[y][x] == "B":
-                cells[y][x] = "M"
-    return cells
-
-
-def to_image(cells: list[list[str]], coat: str) -> Image.Image:
-    palette = COATS[coat]
-    img = Image.new("RGBA", (FRAME_W, FRAME_H), (0, 0, 0, 0))
-    px = img.load()
-    for y, row in enumerate(cells):
-        for x, char in enumerate(row):
-            px[x, y] = palette[char]
+    draw.polygon([(26, head + 7), (32, head + 8), (36, head + 6), (40, head + 7),
+                  (43, head + 6), (45, head + 8), (43, head + 11), (40, head + 12),
+                  (33, head + 13), (28, head + 10)], fill=cream)
+    draw.line([(38, head + 10), (41, head + 10), (42, head + 9)], fill=shade)
+    draw.rectangle((43, head + 7, 44, head + 8), fill=ink)
+    draw.point((43, head + 7), fill=colors["p"])
+    if animation == "idle" and index == 1:
+        draw.line([(33, head + 5), (35, head + 6), (37, head + 5)], fill=ink)
+    else:
+        draw.rounded_rectangle((33, head + 3, 37, head + 7), radius=1, fill=ink)
+        draw.point((36, head + 6), fill=colors["E"])
+        draw.point((34, head + 4), fill="#fff1d8")
+    draw.point((33, head + 10), fill=shade)
+    draw.point((35, head + 11), fill=shade)
     return img
 
 
-def build_frames(coat: str) -> dict[str, list[Image.Image]]:
-    idle = [
-        to_image(frame(TORSO, flat_poses(), coat), coat),
-        to_image(frame(TORSO, flat_poses(), coat, torso_dy=2), coat),
-    ]
-    run = [
-        to_image(frame(TORSO, cycle_poses(i / 6.0 * 2 * math.pi), coat), coat)
-        for i in range(6)
-    ]
-    jump = [
-        to_image(full_frame(RISE, coat), coat),
-        to_image(full_frame(FALL, coat), coat),
-    ]
-    return {"idle": idle, "run": run, "jump": jump}
-
-
-def inspect(img: Image.Image, scale: int = 18) -> Image.Image:
-    """Blow a frame up on a dark background with a pixel grid, for eyeballing."""
-    w, h = img.size
-    canvas = Image.new("RGBA", (w * scale, h * scale), (18, 18, 20, 255))
-    canvas.alpha_composite(img.resize((w * scale, h * scale), Image.NEAREST))
+def inspect(img: Image.Image, scale: int) -> Image.Image:
+    """Enlarge a frame on a 4 px grid for pixel editing."""
+    width, height = img.size
+    canvas = Image.new("RGBA", (width * scale, height * scale), "#1b1d25")
+    canvas.alpha_composite(img.resize(canvas.size, Image.Resampling.NEAREST))
     draw = ImageDraw.Draw(canvas)
-    for x in range(w + 1):
-        tone = (90, 90, 110, 255) if x % 4 == 0 else (45, 45, 55, 255)
-        draw.line([(x * scale, 0), (x * scale, h * scale)], fill=tone)
-    for y in range(h + 1):
-        tone = (90, 90, 110, 255) if y % 4 == 0 else (45, 45, 55, 255)
-        draw.line([(0, y * scale), (w * scale, y * scale)], fill=tone)
-    return canvas
+    for x in range(0, width, 4):
+        draw.line((x * scale, 0, x * scale, canvas.height), fill="#454553")
+    for y in range(0, height, 4):
+        draw.line((0, y * scale, canvas.width, y * scale), fill="#454553")
+    return canvas.convert("RGB")
 
 
-# Frame order on the sheet; actors/cat/cat.tscn slices it with these indices.
-SHEET_ORDER = [("idle", 2), ("run", 6), ("jump", 2)]
-
-
-def main() -> int:
-    order = [(name, i) for name, count in SHEET_ORDER for i in range(count)]
-
+def main() -> None:
     for coat in COATS:
-        frames = build_frames(coat)
-        out = ROOT / "art" / "cat_frames" / coat
-        out.mkdir(parents=True, exist_ok=True)
-        sheet = Image.new("RGBA", (FRAME_W * len(order), FRAME_H), (0, 0, 0, 0))
-        for index, (name, i) in enumerate(order):
-            img = frames[name][i]
-            sheet.alpha_composite(img, (index * FRAME_W, 0))
-            img.save(out / f"{name}_{i}.png")
-        sheet.save(ROOT / "actors" / "cat" / f"cat_sprite_{coat}.png")
+        folder = ROOT / "art" / "cat_frames" / coat
+        sheet = Image.new("RGBA", (FRAME_W * sum(SHEET_ORDER.values()), FRAME_H))
+        column = 0
+        for animation, count in SHEET_ORDER.items():
+            for index in range(count):
+                frame = cat_frame(coat, animation, index)
+                frame.save(folder / f"{animation}_{index}.png")
+                sheet.alpha_composite(frame, (column * FRAME_W, 0))
+                column += 1
 
-        inspect(sheet, 8).convert("RGB").save(out / "preview_sheet.png")
-        inspect(frames["idle"][0]).convert("RGB").save(out / "preview_grid.png")
-        strip = Image.new("RGBA", (FRAME_W * 6, FRAME_H), (18, 18, 20, 255))
-        for i, img in enumerate(frames["run"]):
-            strip.alpha_composite(img, (i * FRAME_W, 0))
-        strip.resize((FRAME_W * 6 * 5, FRAME_H * 5), Image.NEAREST).convert("RGB").save(
-            out / "preview_run.png"
-        )
-        print(
-            f"wrote cat_sprite_{coat}.png "
-            f"({len(order)} frames, {sheet.size[0]}x{sheet.size[1]})"
-        )
-    return 0
+        sheet.save(ROOT / "actors" / "cat" / f"cat_sprite_{coat}.png")
+        inspect(sheet, 8).save(folder / "preview_sheet.png")
+        inspect(sheet.crop((0, 0, FRAME_W, FRAME_H)), 18).save(folder / "preview_grid.png")
+        run = sheet.crop((2 * FRAME_W, 0, 8 * FRAME_W, FRAME_H))
+        preview = Image.new("RGBA", run.size, "#1b1d25")
+        preview.alpha_composite(run)
+        preview.resize((run.width * 5, run.height * 5), Image.Resampling.NEAREST).convert(
+            "RGB"
+        ).save(folder / "preview_run.png")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
